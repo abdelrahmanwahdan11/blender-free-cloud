@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>APEX HIGHWAY — سباق السيارات اللانهائي 3D</title>
+  <meta
+    name="description"
+    content="سباق سيارات لانهائي ثلاثي الأبعاد على طريق سريع ثلاثي المسارات مع نيترو Turbo، شرارات احتكاك، اهتزاز قوي ورجة شاشة، ومجسمات Blender PBR."
+  />
+
+  <link rel="manifest" href="game/manifest.webmanifest" />
+  <meta name="theme-color" content="#06080d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="APEX 3D" />
+  <link rel="apple-touch-icon" href="game/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="game/icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="car/style.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="shake-root" class="shake-root">
+    <canvas id="car-canvas" aria-label="ساحة سباق السيارات اللانهائي ثلاثية الأبعاد"></canvas>
+    <div id="impact-vignette" class="impact-vignette" aria-hidden="true"></div>
+
+    <!-- Top Minimal HUD -->
+    <header class="hud" id="hud">
+      <div class="hud-group">
+        <a href="index.html" class="icon-btn home-btn" id="btn-home" title="القائمة الرئيسية" aria-label="القائمة الرئيسية">
+          <span aria-hidden="true" style="font-size:1.05rem;line-height:1">🏠</span>
+        </a>
+        <div class="hud-pill speed-pill" aria-live="polite">
+          <span id="speed-val">0</span>
+          <span class="unit">km/h</span>
+        </div>
+        <div class="hud-pill dist-pill" aria-live="polite">
+          <span id="dist-val">0.00 km</span>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill score-pill" aria-live="polite">
+          <span class="dot-amber" aria-hidden="true"></span>
+          <span id="score-val">0</span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-mute" aria-label="كتم أو تشغيل الصوت">
+          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-reset" title="تصفير الجولة" aria-label="تصفير الجولة">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Nitro & Records Bar -->
+    <div class="nitro-strip" aria-hidden="true">
+      <span class="nitro-label">NITRO</span>
+      <div class="nitro-track">
+        <div class="nitro-fill" id="nitro-fill"></div>
+      </div>
+      <span class="best-mini" id="best-speed-mini">أعلى: 0 km/h</span>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Mobile Multi-Touch Steering + Nitro Controls -->
+    <div class="controls" id="controls">
+      <div class="steer-group" dir="ltr">
+        <button type="button" class="steer-btn" id="btn-left" aria-label="انعطاف يسار">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+          <span>يسار</span>
+        </button>
+        <button type="button" class="steer-btn" id="btn-right" aria-label="انعطاف يمين">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+          <span>يمين</span>
+        </button>
+      </div>
+
+      <button type="button" class="nitro-btn" id="btn-nitro" aria-label="نيترو Turbo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
+        </svg>
+        <span>نيترو</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Start Overlay -->
+  <div class="overlay" id="start-overlay">
+    <div class="panel">
+      <div class="brand-kicker">APEX HIGHWAY • ENDLESS 3D</div>
+      <h1>سباق السيارات اللانهائي</h1>
+      <p>
+        انطلق بلا توقف عبر طريق سريع ثلاثي المسارات، حقّق التجاوزات القريبة (Near Miss) لشحن
+        النيترو، واشعر برجة وشرارات الاحتكاك المعدني عند ملامسة الحواجز!
+      </p>
+
+      <div class="stats-row">
+        <div class="stat-cell">
+          <span class="stat-k">أعلى سرعة</span>
+          <span class="stat-v" id="menu-best-speed">0 km/h</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">أطول مسافة</span>
+          <span class="stat-v" id="menu-best-dist">0.00 km</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">أعلى نقاط</span>
+          <span class="stat-v" id="menu-best-score">0</span>
+        </div>
+      </div>
+
+      <div class="load-track" id="load-track">
+        <div class="load-fill" id="load-fill"></div>
+      </div>
+
+      <button type="button" class="primary-btn" id="btn-play" disabled>
+        جاري تحميل السيارة والطريق...
+      </button>
+      <div class="hint">
+        الموبايل: أزرار يمين/يسار + نيترو &nbsp;•&nbsp; الحاسوب: A/D أو الأسهم + Shift / Space
+      </div>
+      <div class="links-row">
+        <a class="secondary-link" href="index.html">القائمة الرئيسية 🏠</a>
+        <a class="secondary-link" href="ball_game.html">متاهة الكرات 3D</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="car/game.js"></script>
+</body>
+</html>

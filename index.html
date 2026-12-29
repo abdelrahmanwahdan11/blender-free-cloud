@@ -498,20 +498,20 @@
         <!-- Card 2: Endless Highway Racer -->
         <a href="car_game.html" class="game-card card-car" data-tilt id="card-car-link">
           <div class="card-stage" id="card-car-stage">
-            <span class="stage-badge badge-new" id="card-car-badge">جديدة • قريبًا</span>
-            <div class="highway-preview">
-              <div class="horizon-glow"></div>
-              <div class="road-perspective"></div>
-              <svg class="car-silhouette" viewBox="0 0 220 90" fill="none" aria-hidden="true">
-                <path d="M22 66 L36 42 L74 26 L146 26 L184 42 L198 66 L192 74 L28 74 Z" fill="#171e2b" stroke="#ff8e47" stroke-width="2"/>
-                <path d="M78 30 L142 30 L166 44 L54 44 Z" fill="#0b1019" stroke="rgba(76,196,255,0.65)" stroke-width="1.5"/>
-                <rect x="34" y="54" width="38" height="8" rx="4" fill="#ff3b2f"/>
-                <rect x="148" y="54" width="38" height="8" rx="4" fill="#ff3b2f"/>
-                <rect x="88" y="56" width="44" height="5" rx="2.5" fill="#4cc4ff"/>
-                <circle cx="56" cy="74" r="11" fill="#0b0d12" stroke="#9aa3b2" stroke-width="3"/>
-                <circle cx="164" cy="74" r="11" fill="#0b0d12" stroke="#9aa3b2" stroke-width="3"/>
-              </svg>
-            </div>
+            <span class="stage-badge badge-new" id="card-car-badge">متاحة الآن 🔥</span>
+            <model-viewer
+              src="assets/race_car.glb"
+              poster="assets/car_preview.png"
+              alt="مجسم سيارة السباق الرياضية ثلاثية الأبعاد"
+              auto-rotate
+              rotation-per-second="20deg"
+              environment-image="neutral"
+              exposure="1.25"
+              shadow-intensity="0.85"
+              camera-orbit="-38deg 74deg 112%"
+              interaction-prompt="none"
+              loading="eager"
+            ></model-viewer>
           </div>
           <div class="card-body">
             <div class="card-title-row">
