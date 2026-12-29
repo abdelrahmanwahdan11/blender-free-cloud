@@ -1,0 +1,481 @@
+{
+  "playerRadius": 0.5,
+  "spawn": [
+    0.0,
+    0.56,
+    11.5
+  ],
+  "goal": {
+    "position": [
+      0.0,
+      2.05,
+      -12.1
+    ],
+    "radius": 1.65
+  },
+  "timeLimitSeconds": 65,
+  "fallResetY": -6.0,
+  "gems": [
+    [
+      2.8,
+      1.0,
+      8.4
+    ],
+    [
+      0.0,
+      0.64,
+      6.4
+    ],
+    [
+      -3.8,
+      1.0,
+      5.2
+    ],
+    [
+      2.2,
+      0.64,
+      3.5
+    ],
+    [
+      0.0,
+      0.64,
+      0.4
+    ],
+    [
+      -3.5,
+      0.64,
+      -2.1
+    ],
+    [
+      3.5,
+      0.64,
+      -0.4
+    ],
+    [
+      -5.6,
+      0.64,
+      -3.2
+    ],
+    [
+      5.6,
+      0.64,
+      -3.2
+    ],
+    [
+      0.0,
+      1.0618,
+      -5.8
+    ],
+    [
+      0.0,
+      1.73,
+      -7.9
+    ],
+    [
+      0.0,
+      2.08,
+      -10.3
+    ]
+  ],
+  "colliders": [
+    {
+      "name": "Arena_Marble_Floor",
+      "type": "box",
+      "material": "marble",
+      "position": [
+        0.0,
+        -0.4,
+        -0.0
+      ],
+      "size": [
+        14.0,
+        0.8,
+        28.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Rail_Steel_L",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        -7.22,
+        0.42,
+        -0.0
+      ],
+      "size": [
+        0.44,
+        1.05,
+        28.88
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Rail_Steel_R",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        7.22,
+        0.42,
+        -0.0
+      ],
+      "size": [
+        0.44,
+        1.05,
+        28.88
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Rail_Steel_Back",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        0.0,
+        0.42,
+        14.22
+      ],
+      "size": [
+        14.88,
+        1.05,
+        0.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Rail_Steel_Front",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        0.0,
+        0.98,
+        -14.22
+      ],
+      "size": [
+        14.88,
+        2.2,
+        0.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Wood_Slalom_1",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        -2.2,
+        0.52,
+        7.8
+      ],
+      "size": [
+        4.6,
+        1.04,
+        0.7
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Wood_Slalom_2",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        2.2,
+        0.52,
+        5.0
+      ],
+      "size": [
+        4.6,
+        1.04,
+        0.7
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Wood_Slalom_3",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        -2.1,
+        0.52,
+        2.2
+      ],
+      "size": [
+        4.8,
+        1.04,
+        0.7
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Wood_Hurdle_1",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        3.4,
+        0.19,
+        8.4
+      ],
+      "size": [
+        3.2,
+        0.38,
+        0.58
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Wood_Hurdle_2",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        -3.8,
+        0.19,
+        5.2
+      ],
+      "size": [
+        3.0,
+        0.38,
+        0.58
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Wood_Pillar_L",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        -5.9,
+        0.9,
+        10.5
+      ],
+      "size": [
+        0.75,
+        1.8,
+        0.75
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Wood_Pillar_R",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        5.9,
+        0.9,
+        10.5
+      ],
+      "size": [
+        0.75,
+        1.8,
+        0.75
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Glass_Baffle_L",
+      "type": "box",
+      "material": "glass",
+      "position": [
+        -3.3,
+        0.72,
+        -0.6
+      ],
+      "size": [
+        3.6,
+        1.44,
+        0.16
+      ],
+      "quaternion": [
+        0.0,
+        0.19081,
+        0.0,
+        0.98163
+      ]
+    },
+    {
+      "name": "Glass_Baffle_R",
+      "type": "box",
+      "material": "glass",
+      "position": [
+        3.3,
+        0.72,
+        -1.9
+      ],
+      "size": [
+        3.6,
+        1.44,
+        0.16
+      ],
+      "quaternion": [
+        0.0,
+        -0.19081,
+        0.0,
+        0.98163
+      ]
+    },
+    {
+      "name": "Glass_Center",
+      "type": "box",
+      "material": "glass",
+      "position": [
+        0.0,
+        0.72,
+        -3.1
+      ],
+      "size": [
+        3.0,
+        1.44,
+        0.16
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Wood_Grand_Ramp",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        0.0,
+        0.5761,
+        -6.8394
+      ],
+      "size": [
+        4.8,
+        0.26,
+        4.6174
+      ],
+      "quaternion": [
+        0.15342,
+        0.0,
+        0.0,
+        0.98816
+      ]
+    },
+    {
+      "name": "Upper_Marble_Deck",
+      "type": "box",
+      "material": "marble",
+      "position": [
+        0.0,
+        0.7,
+        -11.5
+      ],
+      "size": [
+        8.0,
+        1.4,
+        5.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "Side_Return_Ramp_L",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        -5.5,
+        0.45,
+        -8.2
+      ],
+      "size": [
+        2.4,
+        0.24,
+        3.0
+      ],
+      "quaternion": [
+        0.14781,
+        0.0,
+        0.0,
+        0.98902
+      ]
+    },
+    {
+      "name": "Side_Return_Ramp_R",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        5.5,
+        0.45,
+        -8.2
+      ],
+      "size": [
+        2.4,
+        0.24,
+        3.0
+      ],
+      "quaternion": [
+        0.14781,
+        0.0,
+        0.0,
+        0.98902
+      ]
+    }
+  ]
+}

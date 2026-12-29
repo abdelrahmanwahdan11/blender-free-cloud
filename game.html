@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>AURA ORB — لعبة الكرة الفيزيائية ثلاثية الأبعاد</title>
+  <meta
+    name="description"
+    content="لعبة كرات فيزيائية ثلاثية الأبعاد بتصوير شبه حقيقي تجمع بين مجسمات Blender ومحرك Three.js و cannon-es قابلة للعب باللمس على Android و iPhone."
+  />
+
+  <!-- PWA & Standalone Fullscreen (iOS Safari + Android Chrome) -->
+  <link rel="manifest" href="game/manifest.webmanifest" />
+  <meta name="theme-color" content="#07090d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AURA ORB" />
+  <link rel="apple-touch-icon" href="game/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="game/icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="game/style.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="ساحة اللعب ثلاثية الأبعاد"></canvas>
+
+  <!-- Minimal In-Game HUD -->
+  <header class="hud" id="hud">
+    <div class="hud-group">
+      <div class="hud-pill" id="hud-gems" aria-live="polite">
+        <span class="dot-cyan" aria-hidden="true"></span>
+        <span id="gems-text">0 / 12</span>
+      </div>
+      <div class="hud-pill" id="hud-timer" aria-live="polite">
+        <span id="timer-text">65.0</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button type="button" class="icon-btn" id="btn-mute" aria-label="كتم أو تشغيل الصوت">
+        <svg id="icon-sound-on" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="icon-sound-off" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+      </button>
+      <button type="button" class="icon-btn" id="btn-restart" aria-label="إعادة المحاولة">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Mobile Multi-Touch Controls -->
+  <div class="touch-controls" id="touch-controls">
+    <div class="joystick-zone" id="joystick-zone" aria-label="عصا التحكم">
+      <div class="joystick-ring"></div>
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+
+    <button type="button" class="jump-btn" id="jump-btn" aria-label="قفز">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m18 15-6-6-6 6" />
+      </svg>
+      <span>قفز</span>
+    </button>
+  </div>
+
+  <!-- Start / Loading Overlay -->
+  <div class="overlay" id="start-overlay">
+    <div class="panel">
+      <div class="brand-kicker">AURA ORB • 3D</div>
+      <h1>سباق الكرة الفيزيائية</h1>
+      <p>
+        دحرج كرة الكروم والذهب عبر الرخام الداكن والعقبات الخشبية والزجاجية، اجمع الجواهر المضيئة
+        الـ 12 واعبر البوابة الذهبية قبل نفاد الوقت.
+      </p>
+      <div class="load-track" id="load-track">
+        <div class="load-fill" id="load-fill"></div>
+      </div>
+      <button type="button" class="primary-btn" id="btn-play" disabled>
+        جاري تحميل المجسمات...
+      </button>
+      <div class="desktop-hint">
+        الموبايل: عصا اللمس + زر قفز &nbsp;•&nbsp; الحاسوب: WASD / الأسهم + Space
+      </div>
+      <a class="secondary-link" href="index.html">العودة إلى معرض MAZAJ ثلاثي الأبعاد</a>
+    </div>
+  </div>
+
+  <!-- End Overlay (Win / Timeout) -->
+  <div class="overlay hidden" id="end-overlay">
+    <div class="panel">
+      <div class="brand-kicker" id="end-kicker">VICTORY</div>
+      <h2 id="end-title">أداء مذهل!</h2>
+      <p id="end-subtitle">أكملت المسار ووصلت إلى البوابة الذهبية.</p>
+      <div class="stats-grid">
+        <div class="stat-cell">
+          <span class="stat-label">الجواهر</span>
+          <span class="stat-value" id="end-gems">12 / 12</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">الوقت المتبقي</span>
+          <span class="stat-value" id="end-time">0.0s</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">أفضل زمن</span>
+          <span class="stat-value" id="end-best">—</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">النقاط</span>
+          <span class="stat-value" id="end-score">0</span>
+        </div>
+      </div>
+      <button type="button" class="primary-btn" id="btn-replay">إلعب مجددًا</button>
+      <a class="secondary-link" href="index.html">معرض سماعة MAZAJ</a>
+    </div>
+  </div>
+
+  <script type="module" src="game/game.js"></script>
+</body>
+</html>
