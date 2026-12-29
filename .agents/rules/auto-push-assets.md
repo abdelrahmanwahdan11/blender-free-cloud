@@ -42,8 +42,9 @@ Whenever you finish **any** code edit, web update, or creation/modification of t
 
 You **MUST** automatically execute the following workflow before concluding your turn:
 
-1. **Always work on `main` (no Pull Requests)**:
+1. **Always work on `main` (no Pull Requests) & push incrementally per milestone**:
    - Confirm the active branch is `main` (`git checkout main && git pull --ff-only origin main`). If edits were made on another branch, merge them locally into `main` first (`git checkout main && git merge --no-edit <branch>`).
+   - **Phased milestone pushes (Token-loss prevention):** On any multi-part or long task, immediately run `git add`, `git commit`, and `git push origin main` after completing **each major phase/milestone** rather than waiting until the very end, so no progress is ever lost if token quota expires.
    - Push **directly** with **`git push origin main`** so GitHub Pages updates immediately without manual PR merges on GitHub.
    - *(Fallback only: if the remote or environment explicitly rejects direct pushes to `main` with branch protection / HTTP 403 policy error, report the exact error clearly and fall back to a branch + PR only when strictly blocked.)*
 
@@ -102,7 +103,7 @@ For all Progressive Web App (`PWA`) pages and Service Workers (`sw.js`) in this 
 
 ### 2. الدفع المباشر إلى `main` دون Pull Request والرفع التلقائي للمخرجات
 فور الانتهاء من أي تعديل أو إنتاج أي صورة (`*.png`, `*.jpg`, `*.webp`, `*.gif`)، أو فيديو (`*.mp4`, `*.mov`, `*.webm`)، أو مجسم (`*.glb`, `*.gltf`)، أو مشهد بلندر (`*.blend` باستثناء `*.blend1`)، أو ملفات الويب واللعبة:
-1. العمل دائمًا على الفرع الرئيسي **`main`** (أو دمج أي فرع فيه محليًا) وتنفيذ **`git push origin main`** مباشرة دون إنشاء Pull Request لتحديث موقع **GitHub Pages** فورًا *(ولا يُلجأ إلى فرع + PR إلا إذا رفض GitHub/البيئة الدفع المباشر صراحةً بسبب حماية الفرع).*
+1. العمل دائمًا على الفرع الرئيسي **`main`** (أو دمج أي فرع فيه محليًا) وتنفيذ `git add` و `git commit` و **`git push origin main`** **مرحليًا فور إتمام كل جزء رئيسي** من أي مهمة طويلة لحفظ التقدم ومنع ضياعه، ودون إنشاء Pull Request لتحديث **GitHub Pages** فورًا *(ولا يُلجأ إلى فرع + PR إلا إذا رفض GitHub/البيئة الدفع المباشر صراحةً بسبب حماية الفرع).*
 2. التأكد من عدم حجب الصيغ في `.gitignore` عبر `git check-ignore -v`.
 3. فحص حجم كل ملف وتجاهل أي ملف يتجاوز **`95MB` (`99614720` بايت)** لتجنب رفض GitHub مع إبلاغ المستخدم به.
 4. ذكر الفرع ورقم الـ commit وقائمة الملفات المرفوعة وأي ملفات تم تجاوزها في الرد النهائي.

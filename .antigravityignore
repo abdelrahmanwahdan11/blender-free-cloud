@@ -1,0 +1,15 @@
+# Ignore heavy binary media and 3D assets from agent context/indexing to save tokens.
+# Note: This does NOT affect git; assets are still committed and pushed to GitHub.
+*.mp4
+*.mov
+*.webm
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.blend
+*.blend1
+*.blend2
+*.glb
+*.gltf
