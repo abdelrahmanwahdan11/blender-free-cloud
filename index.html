@@ -2,20 +2,29 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAZAJ — عرض ثلاثي الأبعاد تفاعلي</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AURA ARCADE — منصة الألعاب ثلاثية الأبعاد</title>
   <meta
     name="description"
-    content="تجربة عرض ثلاثي الأبعاد تفاعلية لسماعة الرأس اللاسلكية الفاخرة MAZAJ باستخدام Google model-viewer مع دعم التدوير باللمس والواقع المعزز (AR)."
+    content="منصة ألعاب ثلاثية الأبعاد للموبايل والويب: متاهة الكرات الفيزيائية (AURA ORB) وسباق السيارات اللانهائي (APEX HIGHWAY) بمجسمات Blender ومحرك Three.js و cannon-es."
   />
+
+  <!-- PWA Fullscreen Support -->
+  <link rel="manifest" href="game/manifest.webmanifest" />
+  <meta name="theme-color" content="#07090d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AURA 3D" />
+  <link rel="apple-touch-icon" href="game/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="game/icons/icon-192.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
     rel="stylesheet"
   />
-
   <script
     type="module"
     src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"
@@ -23,19 +32,16 @@
 
   <style>
     :root {
-      --bg-deep: #07090d;
-      --bg-stage: #11151d;
-      --surface: rgba(255, 255, 255, 0.035);
-      --surface-hover: rgba(255, 255, 255, 0.075);
-      --border: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(255, 255, 255, 0.16);
+      --bg: #06080d;
+      --surface: rgba(14, 18, 26, 0.78);
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.22);
       --ink: #f4f1ea;
-      --ink-muted: #98a0ae;
-      --gold: #d9b16a;
-      --gold-bright: #e8c684;
-      --cyan: #57b9ea;
-      --radius-lg: 22px;
-      --radius-pill: 999px;
+      --ink-muted: #9aa3b2;
+      --gold: #dfb568;
+      --gold-bright: #f2cf8a;
+      --cyan: #4cc4ff;
+      --amber: #ff7b2e;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -45,656 +51,523 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html {
       color-scheme: dark;
-      scroll-behavior: smooth;
     }
 
     body {
       min-height: 100svh;
-      font-family: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(ellipse 85% 60% at 50% 0%, rgba(28, 38, 56, 0.55) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 45% at 15% 42%, rgba(87, 185, 234, 0.08) 0%, transparent 70%),
-        radial-gradient(ellipse 50% 45% at 85% 46%, rgba(217, 177, 106, 0.08) 0%, transparent 70%),
-        var(--bg-deep);
+        radial-gradient(ellipse 80% 55% at 50% -10%, rgba(28, 42, 64, 0.55), transparent 65%),
+        radial-gradient(ellipse 48% 42% at 15% 55%, rgba(76, 196, 255, 0.10), transparent 72%),
+        radial-gradient(ellipse 48% 42% at 85% 58%, rgba(255, 123, 46, 0.10), transparent 72%),
+        var(--bg);
       color: var(--ink);
-      line-height: 1.6;
+      font-family: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }
 
     .container {
-      width: min(1160px, 100% - 2.5rem);
+      width: min(1120px, 100% - 2rem);
       margin-inline: auto;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
     }
 
     /* Header */
-    .site-header {
+    .hub-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 1.5rem 0 1.15rem;
-      border-bottom: 1px solid var(--border);
+      gap: 1rem;
+      padding: max(1.15rem, env(safe-area-inset-top)) 0 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .brand {
       display: inline-flex;
       align-items: baseline;
-      gap: 0.65rem;
+      gap: 0.6rem;
       text-decoration: none;
       color: var(--ink);
       direction: ltr;
     }
 
-    .brand-wordmark {
+    .brand-mark {
       font-family: "Space Grotesk", sans-serif;
-      font-size: 1.25rem;
       font-weight: 700;
-      letter-spacing: 0.24em;
+      font-size: 1.18rem;
+      letter-spacing: 0.22em;
       color: var(--gold-bright);
     }
 
-    .brand-tag {
+    .brand-sub {
       font-family: "Space Grotesk", sans-serif;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--ink-muted);
     }
 
-    .header-nav {
+    .header-links {
       display: flex;
       align-items: center;
-      gap: 1.25rem;
+      gap: 0.75rem;
     }
 
-    .header-nav a {
+    .ghost-link {
       color: var(--ink-muted);
       text-decoration: none;
-      font-size: 0.9rem;
-      transition: color 0.2s var(--ease);
+      font-size: 0.84rem;
+      padding: 0.42rem 0.88rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
     }
 
-    .header-nav a:hover {
+    .ghost-link:hover {
       color: var(--ink);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.08);
     }
 
-    /* Hero Intro */
-    .hero-head {
+    /* Hero */
+    .hero {
       text-align: center;
-      padding: 2.5rem 0 1.5rem;
+      padding: 2.2rem 0 1.8rem;
       max-width: 680px;
       margin-inline: auto;
     }
 
+    .kicker {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      color: var(--gold-bright);
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
     h1 {
-      font-size: clamp(1.9rem, 3.6vw, 2.85rem);
-      font-weight: 600;
-      letter-spacing: -0.015em;
-      line-height: 1.22;
-      margin-bottom: 0.65rem;
+      font-size: clamp(1.8rem, 4.5vw, 2.75rem);
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 0.55rem;
     }
 
-    .hero-subtitle {
+    .hero p {
       color: var(--ink-muted);
-      font-size: clamp(0.96rem, 1.4vw, 1.08rem);
-      font-weight: 300;
+      font-size: clamp(0.92rem, 1.8vw, 1.04rem);
     }
 
-    /* 3D Viewer Stage */
-    .viewer-shell {
+    /* 3D Game Cards Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.4rem;
+      perspective: 1400px;
+      padding-bottom: 2.2rem;
+    }
+
+    .game-card {
       position: relative;
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background:
-        radial-gradient(ellipse 75% 65% at 50% 44%, #1a2130 0%, #0d1118 55%, #06080c 100%);
-      box-shadow:
-        0 30px 90px rgba(0, 0, 0, 0.58),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    }
-
-    model-viewer {
-      display: block;
-      width: 100%;
-      height: clamp(380px, 62svh, 620px);
-      background-color: transparent;
-      --poster-color: #090c12;
-      outline: none;
-    }
-
-    model-viewer:focus-visible {
-      outline: 2px solid var(--gold);
-      outline-offset: -2px;
-    }
-
-    /* Loading Progress Bar */
-    .progress-bar {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: min(260px, 65%);
-      height: 3px;
-      border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, 0.14);
-      overflow: hidden;
-      pointer-events: none;
-      transition: opacity 0.35s var(--ease);
-    }
-
-    .progress-bar.hide {
-      opacity: 0;
-    }
-
-    .update-bar {
-      display: block;
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--cyan), var(--gold-bright));
-      border-radius: inherit;
-      transition: width 0.2s ease;
-    }
-
-    /* Custom AR Button */
-    #ar-button {
-      position: absolute;
-      inset-inline-start: 1.25rem;
-      bottom: 1.25rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.55rem;
-      padding: 0.72rem 1.25rem;
-      border-radius: var(--radius-pill);
-      border: 1px solid rgba(232, 198, 132, 0.45);
-      background: linear-gradient(135deg, rgba(217, 177, 106, 0.94), rgba(188, 145, 72, 0.94));
-      color: #0b0d12;
-      font-family: inherit;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
-      transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease), background 0.22s var(--ease);
-    }
-
-    #ar-button:hover {
-      transform: translateY(-2px);
-      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.52);
-    }
-
-    #ar-button:active {
-      transform: translateY(0);
-    }
-
-    .viewer-hint {
-      position: absolute;
-      inset-inline-end: 1.25rem;
-      bottom: 1.38rem;
-      font-size: 0.8rem;
-      color: rgba(244, 241, 234, 0.68);
-      background: rgba(7, 9, 13, 0.52);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      padding: 0.42rem 0.9rem;
-      border-radius: var(--radius-pill);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      pointer-events: none;
-    }
-
-    .viewer-error {
-      display: none;
-      margin-top: 0.85rem;
-      padding: 0.85rem 1.15rem;
-      border-radius: 12px;
-      border: 1px solid rgba(232, 198, 132, 0.28);
-      background: rgba(217, 177, 106, 0.08);
-      color: var(--ink);
-      font-size: 0.9rem;
-      text-align: center;
-    }
-
-    .viewer-error.visible {
-      display: block;
-    }
-
-    /* Controls Bar */
-    .controls-bar {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      margin-top: 1rem;
-      padding: 0.75rem 0.9rem;
-      border-radius: 16px;
+      flex-direction: column;
+      border-radius: 26px;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
       background: var(--surface);
       border: 1px solid var(--border);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      transform-style: preserve-3d;
+      transition: transform 0.26s var(--ease), border-color 0.26s var(--ease), box-shadow 0.26s var(--ease);
     }
 
-    .control-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.5rem;
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s var(--ease);
     }
 
-    .ctrl-btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--ink-muted);
-      font-family: inherit;
-      font-size: 0.85rem;
-      font-weight: 500;
-      padding: 0.48rem 0.95rem;
-      border-radius: var(--radius-pill);
-      cursor: pointer;
-      transition: all 0.2s var(--ease);
+    .game-card.card-ball::before {
+      background: radial-gradient(circle at 50% 0%, rgba(76, 196, 255, 0.22), transparent 58%);
     }
 
-    .ctrl-btn:hover {
-      color: var(--ink);
-      background: var(--surface-hover);
+    .game-card.card-car::before {
+      background: radial-gradient(circle at 50% 0%, rgba(255, 123, 46, 0.24), transparent 58%);
+    }
+
+    .game-card:hover {
       border-color: var(--border-strong);
+      box-shadow: 0 34px 85px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
 
-    .ctrl-btn.active {
-      color: #0b0d12;
-      background: var(--ink);
-      border-color: var(--ink);
+    .game-card:hover::before {
+      opacity: 1;
     }
 
-    /* Specs Line */
-    .specs-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1rem;
-      margin: 2.25rem 0;
-      padding: 1.4rem 0;
-      border-block: 1px solid var(--border);
+    .game-card:active {
+      transform: scale(0.985) !important;
     }
 
-    .spec-item {
-      text-align: center;
-    }
-
-    .spec-label {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--ink-muted);
-      margin-bottom: 0.2rem;
-    }
-
-    .spec-value {
-      font-size: 0.98rem;
-      font-weight: 500;
-      color: var(--ink);
-    }
-
-    /* Media Gallery */
-    .gallery-section {
-      padding: 0.5rem 0 3.5rem;
-    }
-
-    .section-title {
-      font-size: 1.25rem;
-      font-weight: 500;
-      margin-bottom: 1.15rem;
-      color: var(--ink);
-    }
-
-    .gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.1rem;
-    }
-
-    .media-figure {
+    /* 3D Preview Stage inside Card */
+    .card-stage {
+      position: relative;
+      height: 255px;
       overflow: hidden;
-      border-radius: 16px;
-      border: 1px solid var(--border);
-      background: var(--bg-stage);
-      transition: border-color 0.25s var(--ease), transform 0.25s var(--ease);
+      background:
+        radial-gradient(ellipse 80% 70% at 50% 60%, #151c29 0%, #090c12 72%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
 
-    .media-figure:hover {
-      border-color: var(--border-strong);
-      transform: translateY(-2px);
-    }
-
-    .media-figure img,
-    .media-figure video {
-      display: block;
+    .card-stage model-viewer {
       width: 100%;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      background: #06080c;
+      height: 100%;
+      pointer-events: none;
+      background: transparent;
+      --poster-color: transparent;
     }
 
-    .media-figure figcaption {
-      padding: 0.75rem 0.95rem;
-      font-size: 0.85rem;
-      color: var(--ink-muted);
+    .stage-badge {
+      position: absolute;
+      top: 0.9rem;
+      inset-inline-start: 0.95rem;
+      padding: 0.28rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 2;
+    }
+
+    .badge-live {
+      color: #09131a;
+      background: linear-gradient(135deg, #64d4ff, #38ffb4);
+    }
+
+    .badge-new {
+      color: #160a03;
+      background: linear-gradient(135deg, #ffb45a, #ff7426);
+    }
+
+    /* Stylized Highway Placeholder Stage (upgraded to live car GLB in Phase 3) */
+    .highway-preview {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      position: relative;
+      background:
+        linear-gradient(180deg, #070b14 0%, #111827 52%, #0c1018 100%);
+      overflow: hidden;
+    }
+
+    .road-perspective {
+      position: absolute;
+      bottom: -15%;
+      width: 130%;
+      height: 62%;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          transparent 0 49%,
+          rgba(255, 196, 102, 0.7) 49.5% 50.5%,
+          transparent 51% 100%
+        ),
+        linear-gradient(180deg, #161b26 0%, #090b10 100%);
+      transform: perspective(260px) rotateX(62deg);
+      border-top: 2px solid rgba(255, 123, 46, 0.8);
+      box-shadow: 0 -20px 60px rgba(255, 100, 30, 0.18);
+    }
+
+    .horizon-glow {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 190px;
+      height: 55px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 130, 50, 0.65), rgba(76, 196, 255, 0.18) 55%, transparent 75%);
+      filter: blur(10px);
+    }
+
+    .car-silhouette {
+      position: relative;
+      z-index: 2;
+      margin-top: 42px;
+      width: 165px;
+      filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.85));
+    }
+
+    .card-body {
+      padding: 1.35rem 1.4rem 1.45rem;
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      flex: 1;
+      gap: 0.7rem;
+      transform: translateZ(22px);
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: baseline;
       justify-content: space-between;
       gap: 0.5rem;
     }
 
-    .media-figure figcaption strong {
-      color: var(--ink);
-      font-weight: 500;
+    .card-body h2 {
+      font-size: 1.32rem;
+      font-weight: 700;
+      line-height: 1.25;
     }
 
-    .download-link {
-      color: var(--gold);
-      text-decoration: none;
-      font-size: 0.8rem;
-      white-space: nowrap;
+    .card-en {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+      direction: ltr;
     }
 
-    .download-link:hover {
-      color: var(--gold-bright);
-      text-decoration: underline;
+    .card-body p {
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.15rem;
+    }
+
+    .tag {
+      font-size: 0.74rem;
+      color: rgba(244, 241, 234, 0.82);
+      padding: 0.24rem 0.62rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .play-cta {
+      margin-top: auto;
+      padding-top: 0.55rem;
+    }
+
+    .cta-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.82rem 1.25rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .card-ball .cta-btn {
+      background: linear-gradient(135deg, #f2cf8a 0%, #c89643 100%);
+      color: #090c12;
+      box-shadow: 0 12px 28px rgba(223, 181, 104, 0.25);
+    }
+
+    .card-car .cta-btn {
+      background: linear-gradient(135deg, #ffb45a 0%, #ff6b26 100%);
+      color: #140802;
+      box-shadow: 0 12px 28px rgba(255, 115, 42, 0.28);
+    }
+
+    .game-card:hover .cta-btn {
+      transform: translateY(-2px);
     }
 
     /* Footer */
-    .site-footer {
-      border-top: 1px solid var(--border);
-      padding: 1.5rem 0 2.25rem;
+    .hub-footer {
+      margin-top: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 1.2rem 0 max(1.4rem, env(safe-area-inset-bottom));
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       color: var(--ink-muted);
     }
 
-    .site-footer a {
-      color: var(--ink);
+    .hub-footer a {
+      color: var(--gold-bright);
       text-decoration: none;
     }
 
-    .site-footer a:hover {
-      color: var(--gold-bright);
+    .hub-footer a:hover {
+      text-decoration: underline;
     }
 
-    /* Responsive */
-    @media (max-width: 860px) {
-      .gallery-grid {
+    @media (max-width: 780px) {
+      .games-grid {
         grid-template-columns: 1fr;
+        gap: 1.1rem;
       }
-
-      .specs-row {
-        grid-template-columns: 1fr;
-        gap: 0.9rem;
+      .card-stage {
+        height: 220px;
       }
-    }
-
-    @media (max-width: 600px) {
-      .container {
-        width: calc(100% - 1.5rem);
+      .hero {
+        padding: 1.55rem 0 1.25rem;
       }
-
-      .site-header {
-        padding: 1.15rem 0;
-      }
-
-      .brand-tag,
-      .viewer-hint {
+      .brand-sub {
         display: none;
-      }
-
-      .controls-bar {
-        justify-content: center;
-      }
-
-      #ar-button {
-        inset-inline-start: 50%;
-        transform: translateX(50%);
-        bottom: 1rem;
-      }
-
-      #ar-button:hover {
-        transform: translate(50%, -2px);
       }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <header class="site-header">
-      <a class="brand" href="#viewer-section" aria-label="MAZAJ Audio">
-        <span class="brand-wordmark">MAZAJ</span>
-        <span class="brand-tag">Studio Series</span>
+    <header class="hub-header">
+      <a class="brand" href="index.html" aria-label="AURA 3D Arcade">
+        <span class="brand-mark">AURA 3D</span>
+        <span class="brand-sub">Game Hub</span>
       </a>
-      <nav class="header-nav" aria-label="التنقل الرئيسي">
-        <a href="#viewer-section">المجسم التفاعلي</a>
-        <a href="#gallery-section">المعرض</a>
-        <a href="game.html">اللعبة 3D</a>
-        <a href="headphones_3d.glb" download>تحميل GLB</a>
+      <nav class="header-links" aria-label="روابط إضافية">
+        <a class="ghost-link" href="headphones.html">معرض سماعة MAZAJ (AR)</a>
       </nav>
     </header>
 
     <main>
-      <section class="hero-head" id="viewer-section">
-        <h1>سماعة رأس لاسلكية بتجربة ثلاثية الأبعاد</h1>
-        <p class="hero-subtitle">
-          دوّر المجسم بحرية باللمس أو الفأرة، واستعرض تفاصيل الألمنيوم المصقول وخياطة الجلد وشعار
-          MAZAJ أو جرّبه مباشرة في محيطك عبر الواقع المعزز.
-        </p>
+      <section class="hero">
+        <div class="kicker">BLENDER PBR • THREE.JS • CANNON-ES</div>
+        <h1>منصة الألعاب ثلاثية الأبعاد</h1>
+        <p>اختر لعبتك وانطلق فورًا بتجربة لمس سلسة على الموبايل والحاسوب مع إمكانية التبديل بين الألعاب في أي لحظة.</p>
       </section>
 
-      <section aria-label="عارض المجسم التفاعلي">
-        <div class="viewer-shell">
-          <model-viewer
-            id="mazaj-viewer"
-            src="headphones_3d.glb"
-            poster="headphones_hero.png"
-            alt="مجسم ثلاثي الأبعاد لسماعة الرأس اللاسلكية الفاخرة MAZAJ"
-            camera-controls
-            touch-action="pan-y"
-            auto-rotate
-            auto-rotate-delay="1800"
-            rotation-per-second="14deg"
-            autoplay
-            environment-image="neutral"
-            exposure="1.15"
-            tone-mapping="agx"
-            shadow-intensity="1.2"
-            shadow-softness="0.85"
-            camera-orbit="52deg 76deg 108%"
-            min-camera-orbit="auto 15deg auto"
-            max-camera-orbit="auto 115deg auto"
-            ar
-            ar-modes="webxr scene-viewer quick-look"
-            ar-scale="auto"
-            loading="eager"
-            reveal="auto"
-          >
-            <div class="progress-bar" slot="progress-bar" id="progress-bar">
-              <span class="update-bar" id="update-bar"></span>
+      <section class="games-grid" aria-label="اختيار اللعبة">
+        <!-- Card 1: Rolling Sphere Maze -->
+        <a href="ball_game.html" class="game-card card-ball" data-tilt>
+          <div class="card-stage">
+            <span class="stage-badge badge-live">متاحة الآن</span>
+            <model-viewer
+              src="assets/ball_steel.glb"
+              poster="assets/balls_preview.png"
+              alt="مجسم كرة الفولاذ الثقيلة ثلاثي الأبعاد"
+              auto-rotate
+              rotation-per-second="22deg"
+              environment-image="neutral"
+              exposure="1.2"
+              shadow-intensity="0.8"
+              camera-orbit="35deg 72deg 115%"
+              interaction-prompt="none"
+              loading="eager"
+            ></model-viewer>
+          </div>
+          <div class="card-body">
+            <div class="card-title-row">
+              <h2>متاهة الكرات الفيزيائية</h2>
+              <span class="card-en">AURA ORB</span>
             </div>
+            <p>تحكّم بكرات الفولاذ والمطاط والزجاج البلوري فوق أرضيات الجليد والرخام والخشب والرمل مع مرحلتين ومطارق متأرجحة ومنصات قفز.</p>
+            <div class="tags">
+              <span class="tag">3 كرات PBR</span>
+              <span class="tag">4 أرضيات فيزيائية</span>
+              <span class="tag">مرحلتان</span>
+            </div>
+            <div class="play-cta">
+              <span class="cta-btn">العب متاهة الكرات ←</span>
+            </div>
+          </div>
+        </a>
 
-            <button slot="ar-button" id="ar-button" type="button">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z" />
-                <path d="m3 7 9 5 9-5" />
-                <path d="M12 22V12" />
+        <!-- Card 2: Endless Highway Racer -->
+        <a href="car_game.html" class="game-card card-car" data-tilt id="card-car-link">
+          <div class="card-stage" id="card-car-stage">
+            <span class="stage-badge badge-new" id="card-car-badge">جديدة • قريبًا</span>
+            <div class="highway-preview">
+              <div class="horizon-glow"></div>
+              <div class="road-perspective"></div>
+              <svg class="car-silhouette" viewBox="0 0 220 90" fill="none" aria-hidden="true">
+                <path d="M22 66 L36 42 L74 26 L146 26 L184 42 L198 66 L192 74 L28 74 Z" fill="#171e2b" stroke="#ff8e47" stroke-width="2"/>
+                <path d="M78 30 L142 30 L166 44 L54 44 Z" fill="#0b1019" stroke="rgba(76,196,255,0.65)" stroke-width="1.5"/>
+                <rect x="34" y="54" width="38" height="8" rx="4" fill="#ff3b2f"/>
+                <rect x="148" y="54" width="38" height="8" rx="4" fill="#ff3b2f"/>
+                <rect x="88" y="56" width="44" height="5" rx="2.5" fill="#4cc4ff"/>
+                <circle cx="56" cy="74" r="11" fill="#0b0d12" stroke="#9aa3b2" stroke-width="3"/>
+                <circle cx="164" cy="74" r="11" fill="#0b0d12" stroke="#9aa3b2" stroke-width="3"/>
               </svg>
-              <span>عرض بالواقع المعزز (AR)</span>
-            </button>
-          </model-viewer>
-
-          <span class="viewer-hint" aria-hidden="true">اسحب للتدوير • قرّب للتكبير</span>
-        </div>
-
-        <div class="viewer-error" id="viewer-error" role="alert">
-          تعذّر تحميل ملف <code>headphones_3d.glb</code> مباشرةً. تأكد من فتح الصفحة عبر خادم HTTP أو
-          GitHub Pages بدلًا من <code>file://</code>.
-        </div>
-
-        <div class="controls-bar" role="toolbar" aria-label="أدوات التحكم في العرض">
-          <div class="control-group">
-            <button type="button" class="ctrl-btn active" id="btn-rotate" aria-pressed="true">
-              تدوير تلقائي
-            </button>
-            <button type="button" class="ctrl-btn active" id="btn-anim" aria-pressed="true">
-              حركة الطفو
-            </button>
-            <button type="button" class="ctrl-btn" id="btn-reset">
-              إعادة الضبط
-            </button>
+            </div>
           </div>
-          <div class="control-group" aria-label="زوايا الكاميرا السريعة">
-            <button type="button" class="ctrl-btn preset-btn" data-orbit="0deg 78deg 108%">
-              أمامي
-            </button>
-            <button type="button" class="ctrl-btn preset-btn" data-orbit="88deg 82deg 96%">
-              شعار MAZAJ
-            </button>
-            <button type="button" class="ctrl-btn preset-btn" data-orbit="-52deg 74deg 108%">
-              جانبي
-            </button>
+          <div class="card-body">
+            <div class="card-title-row">
+              <h2>سباق السيارات اللانهائي</h2>
+              <span class="card-en">APEX HIGHWAY</span>
+            </div>
+            <p>طريق سريع ثلاثي المسارات لا ينتهي مع سيارات وعقبات ديناميكية، تجاوز قريب (Near Miss)، نيترو بلهب عادم، ورجة واهتزاز قوي عند الاصطدام.</p>
+            <div class="tags">
+              <span class="tag">سباق لا ينتهي</span>
+              <span class="tag">نيترو Turbo</span>
+              <span class="tag">اهتزاز وشرارات</span>
+            </div>
+            <div class="play-cta">
+              <span class="cta-btn" id="card-car-cta">انطلق في السباق ←</span>
+            </div>
           </div>
-        </div>
-      </section>
-
-      <section class="specs-row" aria-label="المواصفات التصميمية">
-        <div class="spec-item">
-          <span class="spec-label">الهيكل والأقواس</span>
-          <span class="spec-value">ألمنيوم مصقول (Metallic 1.0 • Roughness 0.2)</span>
-        </div>
-        <div class="spec-item">
-          <span class="spec-label">الوسائد والشبكة</span>
-          <span class="spec-value">جلد Nappa بخياطة بارزة وشبكة سداسية</span>
-        </div>
-        <div class="spec-item">
-          <span class="spec-label">الصيغة والتوافق</span>
-          <span class="spec-value">GLB مضغوط بـ WebP • جاهز لـ AR والويب</span>
-        </div>
-      </section>
-
-      <section class="gallery-section" id="gallery-section" aria-label="معرض المخرجات">
-        <h2 class="section-title">مخرجات المشروع في Blender</h2>
-        <div class="gallery-grid">
-          <figure class="media-figure">
-            <video
-              controls
-              playsinline
-              loop
-              muted
-              poster="headphones_hero.png"
-              preload="metadata"
-            >
-              <source src="headphones_promo.mp4" type="video/mp4" />
-            </video>
-            <figcaption>
-              <strong>الفيديو الإعلاني (180°)</strong>
-              <a class="download-link" href="headphones_promo.mp4" download>تحميل MP4</a>
-            </figcaption>
-          </figure>
-
-          <figure class="media-figure">
-            <img src="headphones_hero.png" alt="صورة رئيسية لسماعة MAZAJ بدقة 1280x720" loading="lazy" />
-            <figcaption>
-              <strong>سماعة MAZAJ — 1280×720</strong>
-              <a class="download-link" href="headphones_hero.png" download>فتح PNG</a>
-            </figcaption>
-          </figure>
-
-          <figure class="media-figure">
-            <img src="watch_render.png" alt="ساعة يد كلاسيكية فاخرة AURELIA GENÈVE بدقة 1280x720" loading="lazy" />
-            <figcaption>
-              <strong>ساعة AURELIA — 1280×720</strong>
-              <a class="download-link" href="watch_render.png" download>فتح PNG</a>
-            </figcaption>
-          </figure>
-        </div>
+        </a>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <span>تم التصميم والتصيير عبر Blender 5.2.6 LTS (Cycles + OpenImageDenoise).</span>
+    <footer class="hub-footer">
+      <span>مصمّمة بـ Blender 5.2 LTS • Three.js • cannon-es</span>
       <span>
-        <a href="headphones_scene.blend" download>headphones_scene.blend</a>
+        <a href="headphones.html">معرض سماعة MAZAJ</a>
         &nbsp;•&nbsp;
-        <a href="watch_scene.blend" download>watch_scene.blend</a>
+        <a href="watch_render.png" target="_blank" rel="noopener">رندر ساعة AURELIA</a>
       </span>
     </footer>
   </div>
 
   <script>
-    const viewer = document.getElementById("mazaj-viewer");
-    const progressBar = document.getElementById("progress-bar");
-    const updateBar = document.getElementById("update-bar");
-    const errorBanner = document.getElementById("viewer-error");
-    const btnRotate = document.getElementById("btn-rotate");
-    const btnAnim = document.getElementById("btn-anim");
-    const btnReset = document.getElementById("btn-reset");
-    const defaultOrbit = "52deg 76deg 108%";
-
-    viewer.addEventListener("progress", (event) => {
-      const pct = Math.round((event.detail.totalProgress || 0) * 100);
-      updateBar.style.width = `${pct}%`;
-      if (pct >= 100) {
-        progressBar.classList.add("hide");
-      } else {
-        progressBar.classList.remove("hide");
-      }
-    });
-
-    viewer.addEventListener("load", () => {
-      progressBar.classList.add("hide");
-      errorBanner.classList.remove("visible");
-    });
-
-    viewer.addEventListener("error", () => {
-      progressBar.classList.add("hide");
-      errorBanner.classList.add("visible");
-    });
-
-    btnRotate.addEventListener("click", () => {
-      const enabled = viewer.hasAttribute("auto-rotate");
-      if (enabled) {
-        viewer.removeAttribute("auto-rotate");
-      } else {
-        viewer.setAttribute("auto-rotate", "");
-      }
-      const next = !enabled;
-      btnRotate.classList.toggle("active", next);
-      btnRotate.setAttribute("aria-pressed", String(next));
-    });
-
-    btnAnim.addEventListener("click", () => {
-      if (viewer.paused) {
-        viewer.play();
-        btnAnim.classList.add("active");
-        btnAnim.setAttribute("aria-pressed", "true");
-      } else {
-        viewer.pause();
-        btnAnim.classList.remove("active");
-        btnAnim.setAttribute("aria-pressed", "false");
-      }
-    });
-
-    btnReset.addEventListener("click", () => {
-      viewer.cameraOrbit = defaultOrbit;
-      viewer.fieldOfView = "auto";
-    });
-
-    document.querySelectorAll(".preset-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        viewer.removeAttribute("auto-rotate");
-        btnRotate.classList.remove("active");
-        btnRotate.setAttribute("aria-pressed", "false");
-        viewer.cameraOrbit = btn.dataset.orbit;
+    // Subtle 3D tilt parallax on desktop pointer hover
+    const isFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (isFinePointer) {
+      document.querySelectorAll("[data-tilt]").forEach((card) => {
+        card.addEventListener("pointermove", (e) => {
+          const r = card.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `rotateY(${(px * 7).toFixed(2)}deg) rotateX(${(-py * 6).toFixed(2)}deg) translateY(-4px)`;
+        });
+        card.addEventListener("pointerleave", () => {
+          card.style.transform = "";
+        });
       });
-    });
+    }
+
+    // Register Network-First PWA Service Worker
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("game/sw.js", { updateViaCache: "none" })
+          .then((reg) => reg.update().catch(() => {}))
+          .catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>

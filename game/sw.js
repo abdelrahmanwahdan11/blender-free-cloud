@@ -1,5 +1,7 @@
-const CACHE_NAME = "aura-orb-v5";
+const CACHE_NAME = "aura-orb-v6";
 const PRECACHE = [
+  "../index.html",
+  "../ball_game.html",
   "../game.html",
   "./style.css",
   "./game.js",
