@@ -171,8 +171,8 @@
     /* 3D Game Cards Grid */
     .games-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.4rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.2rem;
       perspective: 1400px;
       padding-bottom: 2.2rem;
     }
@@ -207,6 +207,21 @@
 
     .game-card.card-car::before {
       background: radial-gradient(circle at 50% 0%, rgba(255, 123, 46, 0.24), transparent 58%);
+    }
+
+    .game-card.card-camel::before {
+      background: radial-gradient(circle at 50% 0%, rgba(231, 184, 84, 0.26), transparent 58%);
+    }
+
+    .badge-desert {
+      color: #1c1204;
+      background: linear-gradient(135deg, #ffe08a, #d89b32);
+    }
+
+    .card-camel .cta-btn {
+      background: linear-gradient(135deg, #ffe08a 0%, #c88e2e 100%);
+      color: #170e04;
+      box-shadow: 0 12px 28px rgba(216, 155, 50, 0.28);
     }
 
     .game-card:hover {
@@ -423,7 +438,7 @@
       text-decoration: underline;
     }
 
-    @media (max-width: 780px) {
+    @media (max-width: 960px) {
       .games-grid {
         grid-template-columns: 1fr;
         gap: 1.1rem;
@@ -456,7 +471,7 @@
       <section class="hero">
         <div class="kicker">BLENDER PBR • THREE.JS • CANNON-ES</div>
         <h1>منصة الألعاب ثلاثية الأبعاد</h1>
-        <p>اختر لعبتك وانطلق فورًا بتجربة لمس سلسة على الموبايل والحاسوب مع إمكانية التبديل بين الألعاب في أي لحظة.</p>
+        <p>اختر من بين 3 ألعاب ثلاثية الأبعاد متكاملة بتحكم لمس سلس على الموبايل والحاسوب، مع إمكانية التبديل بينها في أي لحظة.</p>
       </section>
 
       <section class="games-grid" aria-label="اختيار اللعبة">
@@ -498,7 +513,7 @@
         <!-- Card 2: Endless Highway Racer -->
         <a href="car_game.html" class="game-card card-car" data-tilt id="card-car-link">
           <div class="card-stage" id="card-car-stage">
-            <span class="stage-badge badge-new" id="card-car-badge">متاحة الآن 🔥</span>
+            <span class="stage-badge badge-new" id="card-car-badge">محدّثة 🔥</span>
             <model-viewer
               src="assets/race_car.glb"
               poster="assets/car_preview.png"
@@ -518,14 +533,49 @@
               <h2>سباق السيارات اللانهائي</h2>
               <span class="card-en">APEX HIGHWAY</span>
             </div>
-            <p>طريق سريع ثلاثي المسارات لا ينتهي مع سيارات وعقبات ديناميكية، تجاوز قريب (Near Miss)، نيترو بلهب عادم، ورجة واهتزاز قوي عند الاصطدام.</p>
+            <p>طريق سريع ثلاثي المسارات مع طقس متغير (مطر، ضباب، ثلج)، نقاط صحة وإصلاح بالمفك 🔧، نيترو Turbo، ورجة واهتزاز قوي.</p>
             <div class="tags">
-              <span class="tag">سباق لا ينتهي</span>
-              <span class="tag">نيترو Turbo</span>
-              <span class="tag">اهتزاز وشرارات</span>
+              <span class="tag">طقس متغير</span>
+              <span class="tag">صحة ومفك 🔧</span>
+              <span class="tag">نيترو وشرارات</span>
             </div>
             <div class="play-cta">
               <span class="cta-btn" id="card-car-cta">انطلق في السباق ←</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- Card 3: Ship of the Desert 3D -->
+        <a href="camel_game.html" class="game-card card-camel" data-tilt id="card-camel-link">
+          <div class="card-stage">
+            <span class="stage-badge badge-desert">جديدة 🐪</span>
+            <model-viewer
+              src="assets/camel.glb"
+              poster="assets/camel_preview.png"
+              alt="مجسم الجمل العربي المفصلي بسرج تراثي وفانوس ليلي"
+              auto-rotate
+              rotation-per-second="18deg"
+              environment-image="neutral"
+              exposure="1.2"
+              shadow-intensity="0.85"
+              camera-orbit="42deg 72deg 118%"
+              interaction-prompt="none"
+              loading="eager"
+            ></model-viewer>
+          </div>
+          <div class="card-body">
+            <div class="card-title-row">
+              <h2>سفينة الصحراء 3D</h2>
+              <span class="card-en">DESERT TAXI</span>
+            </div>
+            <p>جمل عربي مفصلي بسرج تراثي وفانوس ليلي: توصيل الركاب، كثبان فيزيائية، 4 مؤشرات بقاء، ليل ونهار، عواصف رملية، ومتجر ترقية.</p>
+            <div class="tags">
+              <span class="tag">تاكسي الصحراء</span>
+              <span class="tag">بقاء وواحات</span>
+              <span class="tag">متجر ترقية</span>
+            </div>
+            <div class="play-cta">
+              <span class="cta-btn">ابدأ رحلة الصحراء ←</span>
             </div>
           </div>
         </a>

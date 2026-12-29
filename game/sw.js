@@ -1,8 +1,9 @@
-const CACHE_NAME = "aura-orb-v8";
+const CACHE_NAME = "aura-orb-v9";
 const PRECACHE = [
   "../index.html",
   "../ball_game.html",
   "../car_game.html",
+  "../camel_game.html",
   "../game.html",
   "./style.css",
   "./game.js",
@@ -10,6 +11,9 @@ const PRECACHE = [
   "../car/style.css",
   "../car/game.js",
   "../car/audio.js",
+  "../camel/style.css",
+  "../camel/game.js",
+  "../camel/audio.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -24,6 +28,9 @@ const PRECACHE = [
   "../assets/highway_props.glb",
   "../assets/repair_wrench.glb",
   "../assets/car_preview.png",
+  "../assets/camel.glb",
+  "../assets/desert_props.glb",
+  "../assets/camel_preview.png",
   "../assets/textures/ice_albedo.webp",
   "../assets/textures/ice_normal.webp",
   "../assets/textures/ice_rough.webp",
