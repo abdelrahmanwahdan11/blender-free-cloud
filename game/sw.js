@@ -1,4 +1,4 @@
-const CACHE_NAME = "aura-orb-v1";
+const CACHE_NAME = "aura-orb-v2";
 const PRECACHE = [
   "../game.html",
   "./style.css",
@@ -13,54 +13,44 @@ const PRECACHE = [
 ];
 
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE)).catch(() => {})
   );
-  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
+      await self.clients.claim();
+    })()
   );
-  self.clients.claim();
 });
 
+// Network-First strategy for ALL same-origin game files and 3D assets (cache-busting)
+// Falls back to Cache Storage only when offline.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML documents so GitHub Pages updates immediately
-  if (req.mode === "navigate" || url.pathname.endsWith(".html")) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone));
-          return res;
-        })
-        .catch(() => caches.match(req))
-    );
-    return;
-  }
-
-  // Cache-first with background refresh for models/scripts/styles/icons
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, clone));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const freshRes = await fetch(req, { cache: "no-store" });
+        if (freshRes && freshRes.ok) {
+          cache.put(req, freshRes.clone()).catch(() => {});
+        }
+        return freshRes;
+      } catch (_err) {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        throw _err;
+      }
+    })()
   );
 });

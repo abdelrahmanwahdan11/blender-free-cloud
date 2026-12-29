@@ -622,7 +622,10 @@ async function loadAssets() {
 // Register PWA Service Worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("game/sw.js").catch(() => {});
+    navigator.serviceWorker
+      .register("game/sw.js", { updateViaCache: "none" })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   });
 }
 
