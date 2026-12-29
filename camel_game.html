@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>سفينة الصحراء 3D — تاكسي الجمل وتحدي البقاء</title>
+  <meta
+    name="description"
+    content="لعبة سفينة الصحراء ثلاثية الأبعاد: جمل عربي مفصلي من Blender مع توصيل الركاب، كثبان فيزيائية، 4 مؤشرات بقاء، تعاقب الليل والنهار، عواصف رملية، ومتجر ترقية بالذهب."
+  />
+
+  <link rel="manifest" href="game/manifest.webmanifest" />
+  <meta name="theme-color" content="#120c07" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="سفينة الصحراء" />
+  <link rel="apple-touch-icon" href="game/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="game/icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="camel/style.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="camel-canvas" aria-label="عالم الصحراء ثلاثي الأبعاد"></canvas>
+  <div class="storm-haze" id="storm-haze" aria-hidden="true"></div>
+
+  <!-- Top Minimal HUD -->
+  <header class="hud" id="hud">
+    <div class="hud-group">
+      <a href="index.html" class="icon-btn" id="btn-home" title="القائمة الرئيسية" aria-label="القائمة الرئيسية">🏠</a>
+      <div class="hud-pill coins-pill" aria-live="polite">
+        <span aria-hidden="true">🪙</span>
+        <span id="coins-val">0</span>
+      </div>
+      <div class="hud-pill" aria-live="polite">
+        <span aria-hidden="true">👤</span>
+        <span id="trips-val">0</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button type="button" class="icon-btn shop-btn" id="btn-shop" title="متجر الترقية" aria-label="متجر الترقية">🛒</button>
+      <button type="button" class="icon-btn" id="btn-mute" aria-label="كتم أو تشغيل الصوت">
+        <span id="sound-icon" aria-hidden="true">🔊</span>
+      </button>
+      <button type="button" class="icon-btn" id="btn-reset" title="رحلة جديدة" aria-label="رحلة جديدة">↻</button>
+    </div>
+  </header>
+
+  <!-- 4 Survival Bars + Mini-Map Compass -->
+  <div class="top-secondary">
+    <div class="survival-grid" aria-label="مؤشرات البقاء">
+      <div class="s-row">
+        <span class="s-ico" aria-hidden="true">💧</span>
+        <div class="s-track"><div class="s-fill fill-water" id="bar-water"></div></div>
+        <span class="s-num" id="val-water">100</span>
+      </div>
+      <div class="s-row">
+        <span class="s-ico" aria-hidden="true">🌿</span>
+        <div class="s-track"><div class="s-fill fill-food" id="bar-food"></div></div>
+        <span class="s-num" id="val-food">100</span>
+      </div>
+      <div class="s-row">
+        <span class="s-ico" aria-hidden="true">⛺</span>
+        <div class="s-track"><div class="s-fill fill-rest" id="bar-rest"></div></div>
+        <span class="s-num" id="val-rest">100</span>
+      </div>
+      <div class="s-row">
+        <span class="s-ico" aria-hidden="true">❤️</span>
+        <div class="s-track"><div class="s-fill fill-hp" id="bar-hp"></div></div>
+        <span class="s-num" id="val-hp">100</span>
+      </div>
+    </div>
+
+    <div class="minimap-box" aria-label="البوصلة والخريطة المصغرة">
+      <canvas id="minimap" width="120" height="120"></canvas>
+      <span class="time-chip" id="time-chip">☀️ نهار</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="context-prompt" id="context-prompt" aria-live="polite"></div>
+
+  <!-- Mobile Controls (Virtual Joystick + 3 Action Buttons) -->
+  <div class="touch-controls">
+    <div class="joystick-zone" id="joystick-zone" aria-label="جير التحكم في حركة الجمل">
+      <div class="dpad-hints" aria-hidden="true">
+        <span class="dpad-up">▲</span>
+        <span class="dpad-down">▼</span>
+        <span class="dpad-left">◄</span>
+        <span class="dpad-right">►</span>
+      </div>
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+
+    <div class="action-cluster">
+      <button type="button" class="act-btn btn-voice" id="btn-voice" aria-label="رغاء الجمل لجذب الركاب">
+        <span aria-hidden="true">🔊</span>
+        <span>صوت</span>
+      </button>
+      <button type="button" class="act-btn btn-sit" id="btn-sit" aria-label="جلوس وبروك الجمل">
+        <span aria-hidden="true">🐪</span>
+        <span id="sit-label">جلوس</span>
+      </button>
+      <button type="button" class="act-btn btn-jump" id="btn-jump" aria-label="قفز">
+        <span aria-hidden="true" style="font-size:1.15rem">▲</span>
+        <span>قفز</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Start Overlay -->
+  <div class="overlay" id="start-overlay">
+    <div class="panel">
+      <div class="kicker">SHIP OF THE DESERT • 3D</div>
+      <h1>سفينة الصحراء 3D</h1>
+      <p>
+        قد جملك العربي عبر كثبان الصحراء، وأوصل الركاب إلى الخيام والواحات باستخدام البوصلة وعمود
+        الضوء الإرشادي! اعتنِ بالماء والغذاء والراحة، الجأ للخيام في العواصف، وطوّر جملك بالذهب.
+      </p>
+      <div class="load-track" id="load-track">
+        <div class="load-fill" id="load-fill"></div>
+      </div>
+      <button type="button" class="primary-btn" id="btn-play" disabled>جاري تحميل الصحراء...</button>
+      <div class="links-row">
+        <a class="secondary-link" href="index.html">القائمة الرئيسية 🏠</a>
+        <a class="secondary-link" href="ball_game.html">متاهة الكرات</a>
+        <a class="secondary-link" href="car_game.html">سباق السيارات</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upgrade Shop Overlay -->
+  <div class="overlay hidden" id="shop-overlay" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <div class="panel">
+      <div class="shop-head">
+        <div>
+          <div class="kicker" style="margin-bottom:0.15rem">BEDOUIN MARKET</div>
+          <h2 id="shop-title" style="font-size:1.3rem;margin:0">متجر ترقية الجمل</h2>
+        </div>
+        <div class="hud-pill coins-pill">🪙 <span id="shop-coins">0</span></div>
+      </div>
+
+      <div class="shop-list" id="shop-list"></div>
+
+      <button type="button" class="primary-btn" id="btn-close-shop">العودة إلى الصحراء</button>
+    </div>
+  </div>
+
+  <!-- Exhaustion / Game Over Overlay -->
+  <div class="overlay hidden" id="gameover-overlay" role="dialog" aria-modal="true">
+    <div class="panel">
+      <div class="kicker" style="color:#ff8478">JOURNEY ENDED</div>
+      <h2>أُنهِك الجمل!</h2>
+      <p>نفدت نقاط الصحة بسبب العطش أو الجوع أو العواصف الرملية. حافظ على الشرب من الواحات والراحة عند الخيام.</p>
+      <div class="stats-grid-4">
+        <div class="stat-cell"><span class="stat-k">الرحلات</span><span class="stat-v" id="end-trips">0</span></div>
+        <div class="stat-cell"><span class="stat-k">الذهب المتاح</span><span class="stat-v" id="end-coins">0</span></div>
+      </div>
+      <button type="button" class="primary-btn" id="btn-retry">رحلة جديدة</button>
+      <div class="links-row">
+        <a class="secondary-link" href="index.html">القائمة الرئيسية 🏠</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="camel/game.js"></script>
+</body>
+</html>
