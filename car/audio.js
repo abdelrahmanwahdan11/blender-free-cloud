@@ -9,6 +9,7 @@ export class CarAudio {
     this.engineGain = null;
     this.scrapeFilter = null;
     this.scrapeGain = null;
+    this.rainGain = null;
     this.lastImpactAt = 0;
   }
 
@@ -30,6 +31,7 @@ export class CarAudio {
     if (this.muted && this.ctx) {
       this.engineGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
       this.scrapeGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+      this.rainGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
     }
   }
 
@@ -80,12 +82,36 @@ export class CarAudio {
     sSrc.start();
     this.scrapeFilter = sFilter;
     this.scrapeGain = sGain;
+
+    // Soft ambient rain hiss loop
+    const rSrc = this.ctx.createBufferSource();
+    rSrc.buffer = this.noiseBuffer;
+    rSrc.loop = true;
+    const rFilter = this.ctx.createBiquadFilter();
+    rFilter.type = "bandpass";
+    rFilter.frequency.value = 1450;
+    rFilter.Q.value = 0.65;
+    const rGain = this.ctx.createGain();
+    rGain.gain.value = 0;
+    rSrc.connect(rFilter).connect(rGain).connect(this.ctx.destination);
+    rSrc.start();
+    this.rainGain = rGain;
   }
 
-  update(speedRatio, nitroActive, scraping, activePlay) {
+  update(speedRatio, nitroActive, scraping, activePlay, weather = "clear") {
     if (!this.ctx || !this.engineGain || this.ctx.state !== "running") return;
     const t = this.ctx.currentTime;
-    if (this.muted || !activePlay) {
+    if (this.muted) {
+      this.engineGain.gain.setTargetAtTime(0, t, 0.06);
+      this.scrapeGain.gain.setTargetAtTime(0, t, 0.04);
+      this.rainGain?.gain.setTargetAtTime(0, t, 0.08);
+      return;
+    }
+
+    const rainTarget = weather === "rain" ? 0.055 : weather === "snow" ? 0.012 : 0;
+    this.rainGain?.gain.setTargetAtTime(rainTarget, t, 0.35);
+
+    if (!activePlay) {
       this.engineGain.gain.setTargetAtTime(0, t, 0.06);
       this.scrapeGain.gain.setTargetAtTime(0, t, 0.04);
       return;
@@ -155,5 +181,68 @@ export class CarAudio {
     osc.connect(gain).connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + 0.24);
+  }
+
+  playRepair() {
+    if (!this.ctx || this.muted || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      const t0 = now + i * 0.05;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.15, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.36);
+    });
+  }
+
+  playThunder() {
+    if (!this.ctx || this.muted || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const nSrc = this.ctx.createBufferSource();
+    nSrc.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(220, now);
+    filter.frequency.exponentialRampToValueAtTime(65, now + 1.25);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.10);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+    nSrc.connect(filter).connect(gain).connect(this.ctx.destination);
+    nSrc.start(now);
+    nSrc.stop(now + 1.4);
+  }
+
+  playExplosion() {
+    if (!this.ctx || this.muted || this.ctx.state !== "running") return;
+    const now = this.ctx.currentTime;
+    const nSrc = this.ctx.createBufferSource();
+    nSrc.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1600, now);
+    filter.frequency.exponentialRampToValueAtTime(95, now + 0.85);
+    const nGain = this.ctx.createGain();
+    nGain.gain.setValueAtTime(0.42, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+    nSrc.connect(filter).connect(nGain).connect(this.ctx.destination);
+    nSrc.start(now);
+    nSrc.stop(now + 1.0);
+
+    const osc = this.ctx.createOscillator();
+    const oGain = this.ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(110, now);
+    osc.frequency.exponentialRampToValueAtTime(24, now + 0.65);
+    oGain.gain.setValueAtTime(0.36, now);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+    osc.connect(oGain).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.75);
   }
 }

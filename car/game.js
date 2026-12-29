@@ -20,21 +20,105 @@ const STORE_BEST_SPEED = "apex_hw_best_speed_v1";
 const STORE_BEST_DIST = "apex_hw_best_dist_v1";
 const STORE_BEST_SCORE = "apex_hw_best_score_v1";
 
+const WEATHER_ORDER = ["clear", "rain", "fog", "snow"];
+const WEATHERS = {
+  clear: {
+    id: "clear",
+    icon: "🌙",
+    label: "ليل صافٍ",
+    bg: "#060912",
+    fog: "#060912",
+    fogDensity: 0.0085,
+    hemiSky: "#6db8f5",
+    hemiGround: "#24160e",
+    hemiInt: 0.34,
+    keyInt: 1.35,
+    keyCol: "#ffe4c2",
+    roadRough: 0.46,
+    roadMetal: 0.14,
+    grip: 1.0,
+    horizonOpacity: 0.85,
+    horizonTint: "#ff9b55",
+  },
+  rain: {
+    id: "rain",
+    icon: "🌧️",
+    label: "عاصفة مطرية",
+    bg: "#07101c",
+    fog: "#0a1524",
+    fogDensity: 0.0155,
+    hemiSky: "#6aa4d6",
+    hemiGround: "#101824",
+    hemiInt: 0.44,
+    keyInt: 0.88,
+    keyCol: "#c5e2ff",
+    roadRough: 0.14,
+    roadMetal: 0.38,
+    grip: 0.78,
+    horizonOpacity: 0.30,
+    horizonTint: "#5aaeff",
+  },
+  fog: {
+    id: "fog",
+    icon: "🌫️",
+    label: "ضباب كثيف",
+    bg: "#161d29",
+    fog: "#1d2635",
+    fogDensity: 0.0255,
+    hemiSky: "#9eb0c8",
+    hemiGround: "#202733",
+    hemiInt: 0.56,
+    keyInt: 0.78,
+    keyCol: "#d9e3f0",
+    roadRough: 0.36,
+    roadMetal: 0.16,
+    grip: 0.90,
+    horizonOpacity: 0.18,
+    horizonTint: "#a2bad8",
+  },
+  snow: {
+    id: "snow",
+    icon: "❄️",
+    label: "تساقط ثلوج",
+    bg: "#0e1726",
+    fog: "#162438",
+    fogDensity: 0.0145,
+    hemiSky: "#b9dbff",
+    hemiGround: "#3b4d63",
+    hemiInt: 0.62,
+    keyInt: 1.05,
+    keyCol: "#e6f2ff",
+    roadRough: 0.30,
+    roadMetal: 0.24,
+    grip: 0.70,
+    horizonOpacity: 0.40,
+    horizonTint: "#9ed6ff",
+  },
+};
+
 // DOM
 const shakeRoot = document.getElementById("shake-root");
 const canvas = document.getElementById("car-canvas");
 const impactVignette = document.getElementById("impact-vignette");
+const damageVignette = document.getElementById("damage-vignette");
+const lightningFlash = document.getElementById("lightning-flash");
 const speedVal = document.getElementById("speed-val");
 const distVal = document.getElementById("dist-val");
 const scoreVal = document.getElementById("score-val");
+const hpFill = document.getElementById("hp-fill");
+const hpVal = document.getElementById("hp-val");
 const nitroFill = document.getElementById("nitro-fill");
 const bestSpeedMini = document.getElementById("best-speed-mini");
 const toastEl = document.getElementById("toast");
 
 const startOverlay = document.getElementById("start-overlay");
+const gameoverOverlay = document.getElementById("gameover-overlay");
 const loadTrack = document.getElementById("load-track");
 const loadFill = document.getElementById("load-fill");
 const btnPlay = document.getElementById("btn-play");
+const btnRetry = document.getElementById("btn-retry");
+const btnWeather = document.getElementById("btn-weather");
+const weatherIcon = document.getElementById("weather-icon");
 const btnMute = document.getElementById("btn-mute");
 const btnReset = document.getElementById("btn-reset");
 const iconSoundOn = document.getElementById("icon-sound-on");
@@ -46,6 +130,10 @@ const btnNitro = document.getElementById("btn-nitro");
 const menuBestSpeed = document.getElementById("menu-best-speed");
 const menuBestDist = document.getElementById("menu-best-dist");
 const menuBestScore = document.getElementById("menu-best-score");
+const endDist = document.getElementById("end-dist");
+const endSpeed = document.getElementById("end-speed");
+const endScore = document.getElementById("end-score");
+const endRepairs = document.getElementById("end-repairs");
 
 const audio = new CarAudio();
 
@@ -118,7 +206,8 @@ try {
 }
 
 // Highway Lighting
-scene.add(new THREE.HemisphereLight("#6db8f5", "#24160e", 0.34));
+const hemiLight = new THREE.HemisphereLight("#6db8f5", "#24160e", 0.34);
+scene.add(hemiLight);
 const keyDir = new THREE.DirectionalLight("#ffe4c2", 1.35);
 keyDir.position.set(-10, 22, 16);
 keyDir.castShadow = true;
@@ -138,26 +227,119 @@ rimR.position.set(18, 9, -6);
 scene.add(rimR);
 
 // Soft atmospheric night horizon glow (radial gradient — zero hard disk edge!)
+let horizonMat = null;
 {
   const hc = document.createElement("canvas");
   hc.width = 256;
   hc.height = 256;
   const hctx = hc.getContext("2d");
   const grad = hctx.createRadialGradient(128, 128, 4, 128, 128, 124);
-  grad.addColorStop(0.0, "rgba(255, 140, 62, 0.65)");
-  grad.addColorStop(0.32, "rgba(255, 92, 38, 0.28)");
-  grad.addColorStop(0.68, "rgba(42, 118, 185, 0.08)");
-  grad.addColorStop(1.0, "rgba(6, 9, 18, 0.0)");
+  grad.addColorStop(0.0, "rgba(255, 255, 255, 0.72)");
+  grad.addColorStop(0.34, "rgba(255, 220, 190, 0.34)");
+  grad.addColorStop(0.68, "rgba(180, 210, 255, 0.10)");
+  grad.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
   hctx.fillStyle = grad;
   hctx.fillRect(0, 0, 256, 256);
   const hTex = new THREE.CanvasTexture(hc);
   hTex.colorSpace = THREE.SRGBColorSpace;
-  const horizonGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(240, 140),
-    new THREE.MeshBasicMaterial({ map: hTex, transparent: true, fog: false, depthWrite: false })
-  );
+  horizonMat = new THREE.MeshBasicMaterial({
+    map: hTex,
+    color: "#ff9b55",
+    transparent: true,
+    opacity: 0.85,
+    fog: false,
+    depthWrite: false,
+  });
+  const horizonGlow = new THREE.Mesh(new THREE.PlaneGeometry(240, 140), horizonMat);
   horizonGlow.position.set(0, 16, -225);
   scene.add(horizonGlow);
+}
+
+// Weather particle helpers (Rain streaks & Snowflakes)
+function createSoftDotTexture() {
+  const c = document.createElement("canvas");
+  c.width = 32;
+  c.height = 32;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.45, "rgba(225,242,255,0.65)");
+  g.addColorStop(1, "rgba(200,230,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const RAIN_COUNT = 280;
+const rainPositions = new Float32Array(RAIN_COUNT * 6);
+for (let i = 0; i < RAIN_COUNT; i++) {
+  const x = (Math.random() - 0.5) * 28;
+  const y = Math.random() * 14;
+  const z = 8 - Math.random() * 68;
+  rainPositions[i * 6] = x;
+  rainPositions[i * 6 + 1] = y;
+  rainPositions[i * 6 + 2] = z;
+  rainPositions[i * 6 + 3] = x - 0.08;
+  rainPositions[i * 6 + 4] = y - 1.15;
+  rainPositions[i * 6 + 5] = z + 0.65;
+}
+const rainGeo = new THREE.BufferGeometry();
+rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPositions, 3));
+const rainMat = new THREE.LineBasicMaterial({ color: "#b6e2ff", transparent: true, opacity: 0.0, depthWrite: false });
+const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+scene.add(rainLines);
+
+const SNOW_COUNT = 240;
+const snowPositions = new Float32Array(SNOW_COUNT * 3);
+for (let i = 0; i < SNOW_COUNT; i++) {
+  snowPositions[i * 3] = (Math.random() - 0.5) * 30;
+  snowPositions[i * 3 + 1] = Math.random() * 14;
+  snowPositions[i * 3 + 2] = 10 - Math.random() * 72;
+}
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPositions, 3));
+const snowMat = new THREE.PointsMaterial({
+  map: createSoftDotTexture(),
+  color: "#eaf6ff",
+  size: 0.28,
+  transparent: true,
+  opacity: 0.0,
+  depthWrite: false,
+});
+const snowPoints = new THREE.Points(snowGeo, snowMat);
+scene.add(snowPoints);
+
+// Damage smoke puffs & repair sparkle ring pool
+const smokeGeo = new THREE.SphereGeometry(0.24, 7, 7);
+const smokeGroup = new THREE.Group();
+scene.add(smokeGroup);
+const smokePuffs = [];
+
+function spawnSmoke(pos, dark = false, scale = 1.0, upward = 2.6) {
+  if (smokePuffs.length > 90) return;
+  const mat = new THREE.MeshBasicMaterial({
+    color: dark ? "#2a2d33" : "#b8bec8",
+    transparent: true,
+    opacity: dark ? 0.62 : 0.42,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(smokeGeo, mat);
+  mesh.position.set(
+    pos.x + (Math.random() - 0.5) * 0.55,
+    pos.y,
+    pos.z + (Math.random() - 0.5) * 0.45
+  );
+  mesh.scale.setScalar(scale * (0.65 + Math.random() * 0.5));
+  smokeGroup.add(mesh);
+  smokePuffs.push({
+    mesh,
+    vel: new THREE.Vector3((Math.random() - 0.5) * 1.4, upward + Math.random() * 1.8, 3.8 + Math.random() * 2.5),
+    age: 0,
+    life: 0.62 + Math.random() * 0.42,
+    startOpacity: mat.opacity,
+  });
 }
 
 // Procedural Wet Asphalt Road Texture
@@ -237,19 +419,19 @@ const sparkGroup = new THREE.Group();
 scene.add(sparkGroup);
 const sparks = [];
 
-function spawnGrindSparks(pos, sideDir, count = 8, intense = false) {
-  if (sparks.length > 150) return;
+function spawnGrindSparks(pos, sideDir, count = 8, intense = false, primaryColor = "#ff9226", altColor = "#fff0a8") {
+  if (sparks.length > 180) return;
   for (let i = 0; i < count; i++) {
     const isHot = Math.random() > 0.35;
     const mat = new THREE.MeshBasicMaterial({
-      color: isHot ? "#ff9226" : "#fff0a8",
+      color: isHot ? primaryColor : altColor,
       transparent: true,
       opacity: 1,
     });
     const mesh = new THREE.Mesh(sparkGeo, mat);
     mesh.position.set(
-      pos.x + (Math.random() - 0.5) * 0.16,
-      pos.y + Math.random() * 0.36,
+      pos.x + (Math.random() - 0.5) * 0.22,
+      pos.y + Math.random() * 0.42,
       pos.z + (Math.random() - 0.5) * 0.85
     );
     const speed = intense ? 9 + Math.random() * 14 : 6 + Math.random() * 9;
@@ -266,20 +448,23 @@ function spawnGrindSparks(pos, sideDir, count = 8, intense = false) {
 
 // State
 const gltfLoader = new GLTFLoader();
-let gameState = "loading"; // loading | menu | playing
+let gameState = "loading"; // loading | menu | playing | wrecked
 let playerCar = null;
 let carWheels = { front: [], rear: [] };
 let flameMeshes = [];
 let roadSegments = [];
+let roadMatRef = null;
 let obstaclePool = [];     // pooled traffic & barricades + physics bodies
+let wrenchPool = [];       // pooled repair wrench pickups!
 let propsTemplates = {};
+let wrenchTemplate = null;
 
 let physicsWorld = null;
 let playerBody = null;
 let matTrafficShared = null;
 
-// Driving physics variables
-let roadSpeed = 42.0;      // m/s (~151 km/h initial cruise!)
+// Driving physics & HP/weather variables
+let roadSpeed = 42.0;
 let targetCruiseSpeed = 42.0;
 let carX = 0.0;
 let carVx = 0.0;
@@ -288,14 +473,28 @@ let distMeters = 0;
 let score = 0;
 let combo = 0;
 let comboTimer = 0;
-let nitro = 100;           // 0..100
+let nitro = 100;
 let nitroActive = false;
-let scrapingSide = 0;      // -1 left, +1 right, 0 none
+let scrapingSide = 0;
 let lastVibeAt = 0;
 let lastHitShakeAt = 0;
 let camShake = 0;
 let spawnCooldown = 1.1;
+let wrenchSpawnTimer = 6.5;
+let smokeAccum = 0;
 let toastTimer = null;
+
+const MAX_HP = 100;
+let hp = MAX_HP;
+let repairsCount = 0;
+let lastDamageAt = 0;
+let wreckOverlayTimer = null;
+
+let currentWeather = "clear";
+let nextWeatherDist = 420;
+let lightningTimer = 6.0;
+const tmpColA = new THREE.Color();
+const tmpColB = new THREE.Color();
 
 let bestSpeedKmh = parseFloat(localStorage.getItem(STORE_BEST_SPEED) || "0");
 let bestDistKm = parseFloat(localStorage.getItem(STORE_BEST_DIST) || "0");
@@ -303,6 +502,81 @@ let bestScore = parseInt(localStorage.getItem(STORE_BEST_SCORE) || "0", 10);
 
 // Input
 const input = { left: false, right: false, nitro: false };
+
+function updateHpHUD() {
+  const pct = Math.max(0, Math.min(100, Math.round(hp)));
+  hpFill.style.width = `${pct}%`;
+  hpVal.textContent = `${pct}%`;
+  hpFill.classList.toggle("warn", pct <= 55 && pct > 28);
+  hpFill.classList.toggle("danger", pct <= 28);
+  damageVignette.classList.toggle("pulse", pct <= 28 && pct > 0 && gameState === "playing");
+}
+
+function setWeather(weatherId, announce = true) {
+  if (!WEATHERS[weatherId]) return;
+  currentWeather = weatherId;
+  const w = WEATHERS[weatherId];
+  weatherIcon.textContent = w.icon;
+  btnWeather.title = `الطقس: ${w.label} (اضغط للتغيير)`;
+  if (announce) showToast(`${w.icon} الطقس الآن: ${w.label}`, 2000);
+}
+
+function cycleWeather() {
+  const idx = WEATHER_ORDER.indexOf(currentWeather);
+  const next = WEATHER_ORDER[(idx + 1) % WEATHER_ORDER.length];
+  nextWeatherDist = distMeters + 460;
+  setWeather(next, true);
+}
+
+function triggerLightning() {
+  if (currentWeather !== "rain") return;
+  lightningFlash.classList.add("flash");
+  setTimeout(() => lightningFlash.classList.remove("flash"), 110);
+  setTimeout(() => {
+    lightningFlash.classList.add("flash");
+    setTimeout(() => lightningFlash.classList.remove("flash"), 80);
+  }, 170);
+  audio.playThunder();
+}
+
+function triggerWreck() {
+  if (gameState === "wrecked") return;
+  gameState = "wrecked";
+  hp = 0;
+  nitroActive = false;
+  scrapingSide = 0;
+  updateHpHUD();
+  damageVignette.classList.remove("pulse");
+  audio.playExplosion();
+  triggerImpactFeedback(1.6, [200, 60, 200, 60, 260]);
+  spawnGrindSparks(new THREE.Vector3(carX, 0.75, 0.2), 1, 28, true, "#ff6d1f", "#fff5a8");
+  spawnGrindSparks(new THREE.Vector3(carX, 0.75, 0.2), -1, 28, true, "#ff4a18", "#ffdf78");
+  for (let i = 0; i < 10; i++) {
+    spawnSmoke(new THREE.Vector3(carX, 0.65, (Math.random() - 0.5) * 1.4), true, 1.5, 4.2);
+  }
+  showToast("تحطّمت السيارة! نفدت الصحة!", 2200);
+
+  clearTimeout(wreckOverlayTimer);
+  wreckOverlayTimer = setTimeout(() => {
+    endDist.textContent = `${(distMeters / 1000).toFixed(2)} km`;
+    endSpeed.textContent = `${Math.round(bestSpeedKmh)} km/h`;
+    endScore.textContent = score.toLocaleString("en-US");
+    endRepairs.textContent = String(repairsCount);
+    gameoverOverlay.classList.remove("hidden");
+  }, 900);
+}
+
+function applyDamage(amount, isHit = false) {
+  if (gameState !== "playing") return;
+  const now = performance.now();
+  if (isHit) {
+    if (now - lastDamageAt < 420) return;
+    lastDamageAt = now;
+  }
+  hp = Math.max(0, hp - amount);
+  updateHpHUD();
+  if (hp <= 0) triggerWreck();
+}
 
 function showToast(msg, ms = 1600) {
   toastEl.textContent = msg;
@@ -447,13 +721,15 @@ function initPhysics() {
         other.entry.hitCooldown = true;
         const sideDir = carX >= other.entry.x ? 1 : -1;
         carVx = sideDir * 11.5;
+        const dmg = nitroActive ? 34 : 26;
         roadSpeed = Math.max(24.0, roadSpeed * 0.72);
         combo = 0;
         nitroActive = false;
         audio.playCrash(1.15);
-        triggerImpactFeedback(1.25, [80, 30, 120]);
-        spawnGrindSparks(new THREE.Vector3(carX - sideDir * 1.15, 0.45, 0.2), sideDir, 22, true);
-        showToast("احتكاك قوي! استمر بالسباق!", 1300);
+        triggerImpactFeedback(1.25, [120, 40, 180]);
+        spawnGrindSparks(new THREE.Vector3(carX - sideDir * 1.15, 0.45, 0.2), sideDir, 24, true);
+        applyDamage(dmg, true);
+        if (gameState === "playing") showToast(`اصطدام! -${dmg}% صحة`, 1350);
       }
     } else if (other.kind === "wall") {
       scrapingSide = other.side;
@@ -474,6 +750,7 @@ function buildEndlessRoadPool() {
     metalness: 0.14,
     envMapIntensity: 0.55,
   });
+  roadMatRef = roadMat;
 
   const shoulderGeo = new THREE.PlaneGeometry(36, SEG_LEN);
   shoulderGeo.rotateX(-Math.PI / 2);
@@ -611,13 +888,59 @@ function spawnTrafficWave() {
   }
 }
 
+function buildWrenchPool() {
+  wrenchPool = [];
+  if (!wrenchTemplate) return;
+  for (let i = 0; i < 3; i++) {
+    const grp = new THREE.Group();
+    const model = wrenchTemplate.clone(true);
+    model.scale.setScalar(1.12);
+    grp.add(model);
+
+    const light = new THREE.PointLight("#2eff9d", 2.8, 9.0, 1.8);
+    light.position.y = 1.05;
+    grp.add(light);
+
+    grp.visible = false;
+    grp.position.set(0, 0, -500);
+    scene.add(grp);
+    wrenchPool.push({ mesh: grp, x: 0, z: -500, active: false, phase: i * 1.9 });
+  }
+}
+
+function spawnWrench(forceLane = null, forceZ = -205) {
+  const slot = wrenchPool.find((w) => !w.active);
+  if (!slot) return;
+  // Choose a lane that is NOT occupied near spawnZ
+  const lanes = [0, 1, 2];
+  let pickLane = forceLane;
+  if (pickLane === null) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const cand = lanes[Math.floor(Math.random() * lanes.length)];
+      const busy = obstaclePool.some((o) => o.active && o.lane === cand && Math.abs(o.z - forceZ) < 18);
+      if (!busy) {
+        pickLane = cand;
+        break;
+      }
+    }
+    if (pickLane === null) pickLane = Math.floor(Math.random() * 3);
+  }
+  slot.active = true;
+  slot.x = LANES[pickLane];
+  slot.z = forceZ;
+  slot.mesh.visible = true;
+  slot.mesh.position.set(slot.x, 0.25, slot.z);
+}
+
 async function boot() {
   try {
     updateRecordsDisplay();
-    loadFill.style.width = "30%";
-    const [carGltf, propsGltf] = await Promise.all([
+    updateHpHUD();
+    loadFill.style.width = "25%";
+    const [carGltf, propsGltf, wrenchGltf] = await Promise.all([
       gltfLoader.loadAsync("assets/race_car.glb"),
       gltfLoader.loadAsync("assets/highway_props.glb"),
+      gltfLoader.loadAsync("assets/repair_wrench.glb"),
     ]);
     loadFill.style.width = "75%";
 
@@ -626,7 +949,6 @@ async function boot() {
     attachNitroFlames(playerCar);
     scene.add(playerCar);
 
-    // Separate independent rotating/steerable wheels from race_car.glb
     ["Wheel_FL", "Wheel_FR"].forEach((n) => {
       const w = playerCar.getObjectByName(n);
       if (w) {
@@ -639,15 +961,27 @@ async function boot() {
       if (w) carWheels.rear.push(w);
     });
 
-    // Extract named templates from highway_props.glb
     propsGltf.scene.children.forEach((child) => {
       enhanceCarMaterials(child, false);
       propsTemplates[child.name] = child;
     });
 
+    wrenchTemplate = wrenchGltf.scene;
+    wrenchTemplate.traverse((o) => {
+      if (!o.isMesh) return;
+      const mn = o.material?.name || "";
+      if (mn.includes("Glow") && o.material && "emissiveIntensity" in o.material) {
+        o.material.emissiveIntensity = 3.2;
+      } else if (o.material && "envMapIntensity" in o.material) {
+        o.material.envMapIntensity = 1.45;
+      }
+    });
+
     initPhysics();
     buildEndlessRoadPool();
     buildObstaclePool();
+    buildWrenchPool();
+    setWeather("clear", false);
 
     loadFill.style.width = "100%";
     loadTrack.style.display = "none";
@@ -655,10 +989,12 @@ async function boot() {
     btnPlay.textContent = "انطلق الآن!";
     gameState = "menu";
 
-    // Expose verification hook
     window.__APEX_HIGHWAY__ = {
       getState: () => ({
         gameState,
+        hp: Math.round(hp),
+        repairsCount,
+        weather: currentWeather,
         speedKmh: Math.round(roadSpeed * 3.6),
         distKm: distMeters / 1000,
         score,
@@ -666,8 +1002,12 @@ async function boot() {
         nitro: Math.round(nitro),
         carX,
         activeObstacles: obstaclePool.filter((o) => o.active).length,
+        activeWrenches: wrenchPool.filter((w) => w.active).length,
       }),
       start: () => startGame(),
+      setWeather: (id) => setWeather(id, true),
+      damage: (amt) => applyDamage(amt, false),
+      spawnWrenchHere: (z = -38) => spawnWrench(carX < -2.1 ? 0 : carX > 2.1 ? 2 : 1, z),
       triggerWallTest: (side = 1) => {
         scrapingSide = side;
         carX = side * WALL_LIMIT_X;
@@ -685,6 +1025,9 @@ async function boot() {
 }
 
 function resetRun() {
+  clearTimeout(wreckOverlayTimer);
+  gameoverOverlay.classList.add("hidden");
+  damageVignette.classList.remove("pulse");
   carX = 0;
   carVx = 0;
   steerAngle = 0;
@@ -698,11 +1041,24 @@ function resetRun() {
   nitroActive = false;
   scrapingSide = 0;
   spawnCooldown = 0.8;
+  wrenchSpawnTimer = 5.5;
+  hp = MAX_HP;
+  repairsCount = 0;
+  lastDamageAt = 0;
+  nextWeatherDist = 420;
+  updateHpHUD();
+
   obstaclePool.forEach((o) => {
     o.active = false;
     o.z = -500;
     o.mesh.visible = false;
     o.body.position.set(0, o.halfSize[1], -500);
+  });
+  wrenchPool.forEach((w) => {
+    w.active = false;
+    w.z = -500;
+    w.mesh.visible = false;
+    w.mesh.position.set(0, 0, -500);
   });
   speedVal.textContent = "0";
   distVal.textContent = "0.00 km";
@@ -714,7 +1070,7 @@ function startGame() {
   resetRun();
   gameState = "playing";
   startOverlay.classList.add("hidden");
-  showToast("انطلق! تفادَ السيارات وشغّل النيترو!", 2200);
+  showToast("انطلق! احمِ سيارتك والتقط مفكات الإصلاح 🔧", 2400);
 }
 
 // Button & Keyboard Controls
@@ -745,7 +1101,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "a" || k === "arrowleft") input.left = true;
   if (k === "d" || k === "arrowright") input.right = true;
   if (k === "shift" || k === " " || k === "w" || k === "arrowup") {
-    if (gameState === "menu" && k === " ") {
+    if ((gameState === "menu" || gameState === "wrecked") && k === " ") {
       e.preventDefault();
       startGame();
       return;
@@ -761,11 +1117,14 @@ window.addEventListener("keyup", (e) => {
 });
 
 btnPlay.addEventListener("click", startGame);
+btnRetry.addEventListener("click", startGame);
+btnWeather.addEventListener("click", () => {
+  audio.unlock();
+  cycleWeather();
+});
 btnReset.addEventListener("click", () => {
   audio.unlock();
-  resetRun();
-  if (gameState === "menu") startGame();
-  else showToast("تم تصفير المسافة والنقاط", 1300);
+  startGame();
 });
 btnMute.addEventListener("click", () => {
   audio.unlock();
@@ -795,6 +1154,97 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+function updateWeatherAtmosphere(dt) {
+  const w = WEATHERS[currentWeather];
+  const k = 1 - Math.exp(-2.2 * dt);
+
+  tmpColA.copy(scene.background);
+  tmpColB.set(w.bg);
+  scene.background.lerp(tmpColB, k);
+
+  tmpColB.set(w.fog);
+  scene.fog.color.lerp(tmpColB, k);
+  scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, w.fogDensity, k);
+
+  tmpColB.set(w.hemiSky);
+  hemiLight.color.lerp(tmpColB, k);
+  tmpColB.set(w.hemiGround);
+  hemiLight.groundColor.lerp(tmpColB, k);
+  hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, w.hemiInt, k);
+
+  tmpColB.set(w.keyCol);
+  keyDir.color.lerp(tmpColB, k);
+  keyDir.intensity = THREE.MathUtils.lerp(keyDir.intensity, w.keyInt, k);
+
+  if (horizonMat) {
+    tmpColB.set(w.horizonTint);
+    horizonMat.color.lerp(tmpColB, k);
+    horizonMat.opacity = THREE.MathUtils.lerp(horizonMat.opacity, w.horizonOpacity, k);
+  }
+  if (roadMatRef) {
+    roadMatRef.roughness = THREE.MathUtils.lerp(roadMatRef.roughness, w.roadRough, k);
+    roadMatRef.metalness = THREE.MathUtils.lerp(roadMatRef.metalness, w.roadMetal, k);
+  }
+
+  // Animated 3D Rain streaks
+  const rainTargetOp = currentWeather === "rain" ? 0.56 : 0.0;
+  rainMat.opacity = THREE.MathUtils.lerp(rainMat.opacity, rainTargetOp, 1 - Math.exp(-3.5 * dt));
+  if (rainMat.opacity > 0.02) {
+    const arr = rainGeo.attributes.position.array;
+    const fallY = 26.0 * dt;
+    const driftZ = (14.0 + roadSpeed * 0.45) * dt;
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      let y = arr[i * 6 + 1] - fallY;
+      let z = arr[i * 6 + 2] + driftZ;
+      let x = arr[i * 6];
+      if (y < 0 || z > 12) {
+        x = carX + (Math.random() - 0.5) * 26;
+        y = 10 + Math.random() * 6;
+        z = -58 + Math.random() * 66;
+      }
+      arr[i * 6] = x;
+      arr[i * 6 + 1] = y;
+      arr[i * 6 + 2] = z;
+      arr[i * 6 + 3] = x - 0.08;
+      arr[i * 6 + 4] = y - 1.25;
+      arr[i * 6 + 5] = z + 0.72;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+
+    if (gameState === "playing") {
+      lightningTimer -= dt;
+      if (lightningTimer <= 0) {
+        lightningTimer = 7.0 + Math.random() * 8.5;
+        triggerLightning();
+      }
+    }
+  }
+
+  // Animated 3D drifting Snowflakes
+  const snowTargetOp = currentWeather === "snow" ? 0.85 : 0.0;
+  snowMat.opacity = THREE.MathUtils.lerp(snowMat.opacity, snowTargetOp, 1 - Math.exp(-3.0 * dt));
+  if (snowMat.opacity > 0.02) {
+    const sarr = snowGeo.attributes.position.array;
+    const fallS = 3.2 * dt;
+    const driftS = (8.0 + roadSpeed * 0.25) * dt;
+    const sway = Math.sin(performance.now() * 0.0018) * 1.4 * dt;
+    for (let i = 0; i < SNOW_COUNT; i++) {
+      let x = sarr[i * 3] + sway;
+      let y = sarr[i * 3 + 1] - fallS;
+      let z = sarr[i * 3 + 2] + driftS;
+      if (y < 0 || z > 12) {
+        x = carX + (Math.random() - 0.5) * 28;
+        y = 11 + Math.random() * 5;
+        z = -62 + Math.random() * 70;
+      }
+      sarr[i * 3] = x;
+      sarr[i * 3 + 1] = y;
+      sarr[i * 3 + 2] = z;
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+  }
+}
+
 // Main Game Loop
 const clock = new THREE.Clock();
 let sparkAccum = 0;
@@ -804,8 +1254,9 @@ function animate() {
   const dt = Math.min(0.05, clock.getDelta());
   const nowSec = performance.now() / 1000;
 
+  updateWeatherAtmosphere(dt);
+
   if (gameState === "menu" && playerCar) {
-    // Cinematic rolling night-highway preview behind start overlay
     const cruise = 24.0;
     for (const seg of roadSegments) {
       seg.position.z += cruise * dt;
@@ -816,30 +1267,56 @@ function animate() {
     const ang = nowSec * 0.45;
     camera.position.set(Math.sin(ang) * 4.2, 2.3 + Math.sin(ang * 1.3) * 0.25, 6.2 + Math.cos(ang) * 1.1);
     camera.lookAt(0, 0.7, -3.5);
+    audio.update(0.3, false, false, false, currentWeather);
+  }
+
+  if (gameState === "wrecked" && playerCar) {
+    roadSpeed = Math.max(0, roadSpeed - 28.0 * dt);
+    const dz = roadSpeed * dt;
+    for (const seg of roadSegments) {
+      seg.position.z += dz;
+      if (seg.position.z > 28) seg.position.z -= POOL_LEN;
+    }
+    smokeAccum += dt * 16;
+    while (smokeAccum >= 1) {
+      smokeAccum -= 1;
+      spawnSmoke(new THREE.Vector3(carX, 0.75, -1.0), true, 1.35, 3.2);
+      if (Math.random() < 0.4) {
+        spawnGrindSparks(new THREE.Vector3(carX, 0.65, -0.9), Math.random() > 0.5 ? 1 : -1, 1, false, "#ff7426", "#ffe382");
+      }
+    }
+    audio.update(0, false, false, false, currentWeather);
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, carX + 3.2, 1 - Math.exp(-2.2 * dt));
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 4.1, 1 - Math.exp(-2.2 * dt));
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, 9.8, 1 - Math.exp(-2.2 * dt));
+    camera.lookAt(carX, 0.6, 0);
   }
 
   if (gameState === "playing" && playerCar && physicsWorld) {
-    // Progressive Endless Highway Speed Ramp (144 km/h -> 295 km/h base, up to 375 km/h Nitro!)
-    targetCruiseSpeed = Math.min(82.0, 41.0 + (distMeters / 1000) * 6.5);
+    const wCfg = WEATHERS[currentWeather];
 
-    nitroActive = input.nitro && nitro > 2.5;
-    if (nitroActive) {
-      nitro = Math.max(0, nitro - dt * 28.0);
-    } else {
-      nitro = Math.min(100, nitro + dt * 9.5);
+    // Automatic dynamic weather cycle every ~440m!
+    if (distMeters >= nextWeatherDist) {
+      cycleWeather();
     }
+
+    targetCruiseSpeed = Math.min(82.0, 41.0 + (distMeters / 1000) * 6.5);
+    nitroActive = input.nitro && nitro > 2.5;
+    if (nitroActive) nitro = Math.max(0, nitro - dt * 28.0);
+    else nitro = Math.min(100, nitro + dt * 9.5);
 
     const desiredSpeed = nitroActive ? targetCruiseSpeed + 22.0 : targetCruiseSpeed;
     const accelRate = desiredSpeed > roadSpeed ? (nitroActive ? 26.0 : 12.5) : 14.0;
     roadSpeed += Math.sign(desiredSpeed - roadSpeed) * Math.min(Math.abs(desiredSpeed - roadSpeed), accelRate * dt);
 
-    // Steering & responsive lateral physics
+    // Steering affected authentically by rain / snow traction!
     const steerDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const targetVx = steerDir * (nitroActive ? 15.8 : 13.4);
-    carVx += (targetVx - carVx) * (1 - Math.exp(-11.5 * dt));
+    const gripResp = 11.5 * wCfg.grip;
+    carVx += (targetVx - carVx) * (1 - Math.exp(-gripResp * dt));
     carX += carVx * dt;
 
-    // Continuous neon guardrail scrape detection & spark storm!
+    // Continuous neon guardrail scrape detection, sparks & HP drain!
     scrapingSide = 0;
     if (carX > WALL_LIMIT_X) {
       carX = WALL_LIMIT_X;
@@ -855,6 +1332,7 @@ function animate() {
 
     if (scrapingSide !== 0) {
       triggerImpactFeedback(0.68, [80, 30, 120]);
+      applyDamage(15.0 * dt, false);
       sparkAccum += dt * 75;
       while (sparkAccum >= 1) {
         sparkAccum -= 1;
@@ -867,18 +1345,28 @@ function animate() {
       }
     }
 
-    // Sync player car physics body with XZ driving state
+    // Hood smoke & ember warning when HP drops!
+    if (hp < 58 && gameState === "playing") {
+      smokeAccum += dt * (hp < 28 ? 14 : 6);
+      while (smokeAccum >= 1) {
+        smokeAccum -= 1;
+        spawnSmoke(new THREE.Vector3(carX, 0.72, -1.1), hp < 28, hp < 28 ? 0.95 : 0.7, 2.2);
+        if (hp < 28 && Math.random() < 0.35) {
+          spawnGrindSparks(new THREE.Vector3(carX, 0.7, -1.2), Math.random() > 0.5 ? 1 : -1, 1, false, "#ff6b1a", "#ffe082");
+        }
+      }
+    }
+
     playerBody.position.set(carX, 0.6, 0);
     playerBody.velocity.set(carVx, 0, 0);
 
-    // Scroll endless pooled road segments
     const dz = roadSpeed * dt;
     for (const seg of roadSegments) {
       seg.position.z += dz;
       if (seg.position.z > 28) seg.position.z -= POOL_LEN;
     }
 
-    // Spawn & advance pooled traffic / barricade obstacles
+    // Traffic spawning
     spawnCooldown -= dt;
     if (spawnCooldown <= 0) {
       spawnTrafficWave();
@@ -894,7 +1382,6 @@ function animate() {
       o.body.position.set(o.x, o.halfSize[1], o.z);
       o.body.velocity.set(0, 0, relSpeed);
 
-      // Near-Miss Detection (lateral pass close to player without crashing!)
       if (!o.nearMissed && !o.hitCooldown && o.z > 1.2 && o.z < 5.5) {
         const latDist = Math.abs(carX - o.x);
         if (latDist >= 1.95 && latDist < 3.45) {
@@ -917,9 +1404,43 @@ function animate() {
       }
     }
 
+    // Repair Wrench Pickup spawning (spawns faster when damaged!)
+    wrenchSpawnTimer -= dt;
+    if (wrenchSpawnTimer <= 0) {
+      spawnWrench();
+      wrenchSpawnTimer = hp < 65 ? 5.5 + Math.random() * 3.5 : 10.0 + Math.random() * 4.5;
+    }
+
+    for (const w of wrenchPool) {
+      if (!w.active) continue;
+      w.z += roadSpeed * dt;
+      w.mesh.position.set(w.x, 0.25 + Math.sin(nowSec * 3.8 + w.phase) * 0.22, w.z);
+      w.mesh.rotation.y += dt * 2.5;
+
+      // Pickup collision check
+      if (Math.abs(w.z) < 2.6 && Math.abs(w.x - carX) < 1.95) {
+        w.active = false;
+        w.mesh.visible = false;
+        w.z = -500;
+        const healAmt = 30;
+        hp = Math.min(MAX_HP, hp + healAmt);
+        nitro = Math.min(100, nitro + 15);
+        repairsCount++;
+        score += 200;
+        updateHpHUD();
+        audio.playRepair();
+        spawnGrindSparks(new THREE.Vector3(carX, 0.8, 0.1), 1, 14, true, "#2eff9d", "#d8fff0");
+        spawnGrindSparks(new THREE.Vector3(carX, 0.8, 0.1), -1, 14, true, "#2eff9d", "#fff5a8");
+        showToast("🔧 تم الإصلاح! +30% صحة و+15% نيترو", 1700);
+      } else if (w.z > 24) {
+        w.active = false;
+        w.mesh.visible = false;
+        w.z = -500;
+      }
+    }
+
     physicsWorld.step(1 / 60, dt, 2);
 
-    // Distance, combo decay & records
     distMeters += dz;
     score += Math.round(dz * (nitroActive ? 1.5 : 0.6));
     if (comboTimer > 0) {
@@ -942,7 +1463,6 @@ function animate() {
       localStorage.setItem(STORE_BEST_SCORE, String(bestScore));
     }
 
-    // Update Hero Car Transform, Independent Wheel Spin/Steering & Exhaust Flames
     playerCar.position.set(carX, 0, 0);
     steerAngle += (steerDir * 0.36 - steerAngle) * (1 - Math.exp(-12 * dt));
     playerCar.rotation.z = THREE.MathUtils.lerp(playerCar.rotation.z, -carVx * 0.0085, 1 - Math.exp(-10 * dt));
@@ -965,7 +1485,6 @@ function animate() {
       }
     });
 
-    // Nitro FOV Warp + Speed Lines + Intense Shake
     const targetFov = nitroActive ? NITRO_FOV : BASE_FOV + Math.min(8, (roadSpeed - 40) * 0.16);
     camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-6.5 * dt));
     camera.updateProjectionMatrix();
@@ -997,10 +1516,8 @@ function animate() {
     camera.lookAt(carX * 0.86, 0.82, -14.0);
     camera.rotateZ(shakeRoll - carVx * 0.004);
 
-    // Update Web Audio engine & scraping
-    audio.update(roadSpeed / 58.0, nitroActive, scrapingSide !== 0, true);
+    audio.update(roadSpeed / 58.0, nitroActive, scrapingSide !== 0, true, currentWeather);
 
-    // HUD updates
     speedVal.textContent = String(Math.round(speedKmh));
     distVal.textContent = `${distKm.toFixed(2)} km`;
     scoreVal.textContent = score.toLocaleString("en-US");
@@ -1008,7 +1525,7 @@ function animate() {
     bestSpeedMini.innerHTML = `أعلى: <span dir="ltr" style="unicode-bidi:isolate">${Math.round(bestSpeedKmh)} km/h</span>`;
   }
 
-  // Update flying orange grinding sparks
+  // Update flying sparks
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i];
     s.age += dt;
@@ -1026,6 +1543,21 @@ function animate() {
     }
     s.mesh.lookAt(s.mesh.position.clone().add(s.vel));
     s.mesh.material.opacity = 1 - s.age / s.life;
+  }
+
+  // Update rising engine damage smoke puffs
+  for (let i = smokePuffs.length - 1; i >= 0; i--) {
+    const p = smokePuffs[i];
+    p.age += dt;
+    if (p.age >= p.life) {
+      smokeGroup.remove(p.mesh);
+      p.mesh.material.dispose();
+      smokePuffs.splice(i, 1);
+      continue;
+    }
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.mesh.scale.multiplyScalar(1 + dt * 2.2);
+    p.mesh.material.opacity = (1 - p.age / p.life) * p.startOpacity;
   }
 
   if (composer) composer.render();

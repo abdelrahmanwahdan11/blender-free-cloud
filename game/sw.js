@@ -1,4 +1,4 @@
-const CACHE_NAME = "aura-orb-v7";
+const CACHE_NAME = "aura-orb-v8";
 const PRECACHE = [
   "../index.html",
   "../ball_game.html",
@@ -22,6 +22,7 @@ const PRECACHE = [
   "../assets/level2_data.json",
   "../assets/race_car.glb",
   "../assets/highway_props.glb",
+  "../assets/repair_wrench.glb",
   "../assets/car_preview.png",
   "../assets/textures/ice_albedo.webp",
   "../assets/textures/ice_normal.webp",

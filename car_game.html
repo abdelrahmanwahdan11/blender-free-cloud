@@ -44,12 +44,14 @@
   <div id="shake-root" class="shake-root">
     <canvas id="car-canvas" aria-label="ساحة سباق السيارات اللانهائي ثلاثية الأبعاد"></canvas>
     <div id="impact-vignette" class="impact-vignette" aria-hidden="true"></div>
+    <div id="damage-vignette" class="damage-vignette" aria-hidden="true"></div>
+    <div id="lightning-flash" class="lightning-flash" aria-hidden="true"></div>
 
     <!-- Top Minimal HUD -->
     <header class="hud" id="hud">
       <div class="hud-group">
         <a href="index.html" class="icon-btn home-btn" id="btn-home" title="القائمة الرئيسية" aria-label="القائمة الرئيسية">
-          <span aria-hidden="true" style="font-size:1.05rem;line-height:1">🏠</span>
+          <span aria-hidden="true" style="font-size:1.02rem;line-height:1">🏠</span>
         </a>
         <div class="hud-pill speed-pill" aria-live="polite">
           <span id="speed-val">0</span>
@@ -65,20 +67,23 @@
           <span class="dot-amber" aria-hidden="true"></span>
           <span id="score-val">0</span>
         </div>
+        <button type="button" class="icon-btn weather-btn" id="btn-weather" title="تغيير حالة الطقس" aria-label="تغيير حالة الطقس">
+          <span id="weather-icon" aria-hidden="true">🌙</span>
+        </button>
         <button type="button" class="icon-btn" id="btn-mute" aria-label="كتم أو تشغيل الصوت">
-          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="icon-sound-on" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
           </svg>
-          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <svg id="icon-sound-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
             <line x1="23" y1="9" x2="17" y2="15" />
             <line x1="17" y1="9" x2="23" y2="15" />
           </svg>
         </button>
         <button type="button" class="icon-btn" id="btn-reset" title="تصفير الجولة" aria-label="تصفير الجولة">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
             <path d="M3 3v5h5" />
           </svg>
@@ -86,13 +91,22 @@
       </div>
     </header>
 
-    <!-- Compact Nitro & Records Bar -->
-    <div class="nitro-strip" aria-hidden="true">
-      <span class="nitro-label">NITRO</span>
-      <div class="nitro-track">
-        <div class="nitro-fill" id="nitro-fill"></div>
+    <!-- Dual Compact Health (HP) & Nitro Status Bars -->
+    <div class="status-bars" aria-live="polite">
+      <div class="gauge-row">
+        <span class="gauge-label hp-label">HP</span>
+        <div class="gauge-track hp-track">
+          <div class="hp-fill" id="hp-fill"></div>
+        </div>
+        <span class="gauge-num" id="hp-val">100%</span>
       </div>
-      <span class="best-mini" id="best-speed-mini">أعلى: 0 km/h</span>
+      <div class="gauge-row">
+        <span class="gauge-label nitro-label">NITRO</span>
+        <div class="gauge-track nitro-track">
+          <div class="nitro-fill" id="nitro-fill"></div>
+        </div>
+        <span class="best-mini" id="best-speed-mini">أعلى: <span dir="ltr" style="unicode-bidi:isolate">0 km/h</span></span>
+      </div>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -126,11 +140,11 @@
   <!-- Start Overlay -->
   <div class="overlay" id="start-overlay">
     <div class="panel">
-      <div class="brand-kicker">APEX HIGHWAY • ENDLESS 3D</div>
+      <div class="brand-kicker">APEX HIGHWAY • WEATHER &amp; DAMAGE</div>
       <h1>سباق السيارات اللانهائي</h1>
       <p>
-        انطلق بلا توقف عبر طريق سريع ثلاثي المسارات، حقّق التجاوزات القريبة (Near Miss) لشحن
-        النيترو، واشعر برجة وشرارات الاحتكاك المعدني عند ملامسة الحواجز!
+        واجه تقلبات الطقس (صافٍ، مطر وعواصف، ضباب، ثلوج)، وحافظ على صحة سيارتك من الاحتكاكات
+        المتكررة؛ التقط مفتاح الصيانة (🔧) لاستعادة الصحة والنيترو!
       </p>
 
       <div class="stats-row">
@@ -156,8 +170,42 @@
         جاري تحميل السيارة والطريق...
       </button>
       <div class="hint">
-        الموبايل: أزرار يمين/يسار + نيترو &nbsp;•&nbsp; الحاسوب: A/D أو الأسهم + Shift / Space
+        الموبايل: يمين/يسار + نيترو • زر الطقس أعلى الشاشة &nbsp;|&nbsp; الحاسوب: A/D + Shift / Space
       </div>
+      <div class="links-row">
+        <a class="secondary-link" href="index.html">القائمة الرئيسية 🏠</a>
+        <a class="secondary-link" href="ball_game.html">متاهة الكرات 3D</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wreck / Game Over Overlay -->
+  <div class="overlay hidden" id="gameover-overlay" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+    <div class="panel wreck-panel">
+      <div class="brand-kicker" style="color:#ff6b5e">VEHICLE DESTROYED</div>
+      <h2 id="gameover-title">تحطّمت السيارة!</h2>
+      <p>نفدت نقاط الصحة بسبب الاحتكاكات والاصطدامات المتكررة. التقط مفكات الإصلاح (🔧) في المرة القادمة لتبقى على الطريق!</p>
+
+      <div class="stats-grid-4">
+        <div class="stat-cell">
+          <span class="stat-k">المسافة</span>
+          <span class="stat-v" id="end-dist">0.00 km</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">أعلى سرعة</span>
+          <span class="stat-v" id="end-speed">0 km/h</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">النقاط</span>
+          <span class="stat-v" id="end-score">0</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-k">الإصلاحات 🔧</span>
+          <span class="stat-v" id="end-repairs">0</span>
+        </div>
+      </div>
+
+      <button type="button" class="primary-btn" id="btn-retry">إعادة السباق</button>
       <div class="links-row">
         <a class="secondary-link" href="index.html">القائمة الرئيسية 🏠</a>
         <a class="secondary-link" href="ball_game.html">متاهة الكرات 3D</a>
