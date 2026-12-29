@@ -1,0 +1,9 @@
+{
+  "install": "bash scripts/setup-blender-mcp.sh",
+  "terminals": [
+    {
+      "name": "Blender MCP",
+      "command": "bash scripts/start-blender-mcp.sh"
+    }
+  ]
+}
