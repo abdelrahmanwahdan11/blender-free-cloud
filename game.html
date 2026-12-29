@@ -9,7 +9,7 @@
   <title>AURA ORB — لعبة الكرة الفيزيائية ثلاثية الأبعاد</title>
   <meta
     name="description"
-    content="لعبة كرات فيزيائية ثلاثية الأبعاد بتصوير شبه حقيقي تجمع بين مجسمات Blender ومحرك Three.js و cannon-es قابلة للعب باللمس على Android و iPhone."
+    content="لعبة كرات فيزيائية ثلاثية الأبعاد بتصوير شبه حقيقي مع مرحلتين، UnrealBloomPass، وفيزياء cannon-es متقدمة لمجسمات Blender."
   />
 
   <!-- PWA & Standalone Fullscreen (iOS Safari + Android Chrome) -->
@@ -47,12 +47,15 @@
   <!-- Minimal In-Game HUD -->
   <header class="hud" id="hud">
     <div class="hud-group">
+      <button type="button" class="hud-pill hud-level" id="btn-hud-level" title="تبديل المرحلة" aria-label="تبديل المرحلة">
+        <span id="hud-level-text">L1</span>
+      </button>
       <div class="hud-pill" id="hud-gems" aria-live="polite">
         <span class="dot-cyan" aria-hidden="true"></span>
         <span id="gems-text">0 / 12</span>
       </div>
       <div class="hud-pill" id="hud-timer" aria-live="polite">
-        <span id="timer-text">65.0</span>
+        <span id="timer-text">65.0s</span>
       </div>
     </div>
 
@@ -95,15 +98,25 @@
     </button>
   </div>
 
-  <!-- Start / Loading Overlay -->
+  <!-- Start / Level Selector Overlay -->
   <div class="overlay" id="start-overlay">
     <div class="panel">
-      <div class="brand-kicker">AURA ORB • 3D</div>
+      <div class="brand-kicker">AURA ORB • NEXT-GEN 3D</div>
       <h1>سباق الكرة الفيزيائية</h1>
       <p>
-        دحرج كرة الكروم والذهب عبر الرخام الداكن والعقبات الخشبية والزجاجية، اجمع الجواهر المضيئة
-        الـ 12 واعبر البوابة الذهبية قبل نفاد الوقت.
+        اختر المرحلة وتجاوز العقبات الخشبية والزجاجية والمطارق المتأرجحة ومنصات الدفع المغناطيسية
+        لجمع كل الجواهر وعبور البوابة الذهبية.
       </p>
+
+      <div class="level-selector" role="group" aria-label="اختيار المرحلة">
+        <button type="button" class="lvl-btn active" id="select-lvl-1" data-level="1">
+          المرحلة 1: قاعة الرخام
+        </button>
+        <button type="button" class="lvl-btn" id="select-lvl-2" data-level="2">
+          المرحلة 2: الجسر المعلّق
+        </button>
+      </div>
+
       <div class="load-track" id="load-track">
         <div class="load-fill" id="load-fill"></div>
       </div>
@@ -117,19 +130,19 @@
     </div>
   </div>
 
-  <!-- End Overlay (Win / Timeout) -->
+  <!-- End / Level Transition Overlay -->
   <div class="overlay hidden" id="end-overlay">
     <div class="panel">
-      <div class="brand-kicker" id="end-kicker">VICTORY</div>
-      <h2 id="end-title">أداء مذهل!</h2>
-      <p id="end-subtitle">أكملت المسار ووصلت إلى البوابة الذهبية.</p>
+      <div class="brand-kicker" id="end-kicker">STAGE CLEAR</div>
+      <h2 id="end-title">أحسنت!</h2>
+      <p id="end-subtitle">أكملت المرحلة بنجاح.</p>
       <div class="stats-grid">
         <div class="stat-cell">
           <span class="stat-label">الجواهر</span>
           <span class="stat-value" id="end-gems">12 / 12</span>
         </div>
         <div class="stat-cell">
-          <span class="stat-label">الوقت المتبقي</span>
+          <span class="stat-label">الزمن</span>
           <span class="stat-value" id="end-time">0.0s</span>
         </div>
         <div class="stat-cell">
@@ -137,11 +150,14 @@
           <span class="stat-value" id="end-best">—</span>
         </div>
         <div class="stat-cell">
-          <span class="stat-label">النقاط</span>
+          <span class="stat-label">مجموع النقاط</span>
           <span class="stat-value" id="end-score">0</span>
         </div>
       </div>
-      <button type="button" class="primary-btn" id="btn-replay">إلعب مجددًا</button>
+      <div class="btn-row">
+        <button type="button" class="primary-btn" id="btn-primary-end">المرحلة التالية</button>
+        <button type="button" class="secondary-btn" id="btn-secondary-end">إعادة</button>
+      </div>
       <a class="secondary-link" href="index.html">معرض سماعة MAZAJ</a>
     </div>
   </div>

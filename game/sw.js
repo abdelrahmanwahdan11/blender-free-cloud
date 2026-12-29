@@ -1,4 +1,4 @@
-const CACHE_NAME = "aura-orb-v2";
+const CACHE_NAME = "aura-orb-v4";
 const PRECACHE = [
   "../game.html",
   "./style.css",
@@ -9,7 +9,9 @@ const PRECACHE = [
   "./icons/icon-512.png",
   "../assets/player_sphere.glb",
   "../assets/arena_level.glb",
-  "../assets/level_data.json"
+  "../assets/level_data.json",
+  "../assets/level2_obstacles.glb",
+  "../assets/level2_data.json"
 ];
 
 self.addEventListener("install", (event) => {

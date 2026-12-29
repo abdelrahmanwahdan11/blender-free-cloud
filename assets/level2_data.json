@@ -1,0 +1,588 @@
+{
+  "id": 2,
+  "name": "\u0627\u0644\u062c\u0633\u0631 \u0627\u0644\u0645\u0639\u0644\u0651\u0642",
+  "playerRadius": 0.5,
+  "spawn": [
+    0.0,
+    0.56,
+    15.8
+  ],
+  "goal": {
+    "position": [
+      0.0,
+      0.65,
+      -17.6
+    ],
+    "radius": 1.75
+  },
+  "timeLimitSeconds": 80,
+  "fallResetY": -6.5,
+  "gems": [
+    [
+      -2.2,
+      0.65,
+      12.2
+    ],
+    [
+      2.2,
+      0.65,
+      12.2
+    ],
+    [
+      0.0,
+      0.68,
+      8.4
+    ],
+    [
+      0.0,
+      0.68,
+      5.4
+    ],
+    [
+      0.0,
+      0.68,
+      2.2
+    ],
+    [
+      -3.2,
+      0.68,
+      -1.8
+    ],
+    [
+      3.2,
+      0.68,
+      -1.8
+    ],
+    [
+      0.0,
+      0.68,
+      -3.6
+    ],
+    [
+      -4.1,
+      2.82,
+      -5.2
+    ],
+    [
+      4.1,
+      2.82,
+      -5.2
+    ],
+    [
+      0.0,
+      0.68,
+      -7.4
+    ],
+    [
+      0.0,
+      0.68,
+      -10.6
+    ],
+    [
+      -2.0,
+      0.68,
+      -15.6
+    ],
+    [
+      2.0,
+      0.68,
+      -15.6
+    ]
+  ],
+  "colliders": [
+    {
+      "name": "L2_Start_Deck",
+      "type": "box",
+      "material": "marble",
+      "position": [
+        0.0,
+        -0.45,
+        14.0
+      ],
+      "size": [
+        10.4,
+        0.9,
+        9.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Start_Rail_L",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        -5.42,
+        0.42,
+        14.0
+      ],
+      "size": [
+        0.44,
+        1.05,
+        9.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Start_Rail_R",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        5.42,
+        0.42,
+        14.0
+      ],
+      "size": [
+        0.44,
+        1.05,
+        9.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Start_Rail_Back",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        0.0,
+        0.42,
+        18.72
+      ],
+      "size": [
+        11.28,
+        1.05,
+        0.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Glass_Bridge",
+      "type": "box",
+      "material": "glass",
+      "position": [
+        0.0,
+        -0.18,
+        5.5
+      ],
+      "size": [
+        4.8,
+        0.36,
+        8.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Glass_Curb_L",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        -2.6,
+        0.24,
+        5.5
+      ],
+      "size": [
+        0.2,
+        0.48,
+        8.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Glass_Curb_R",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        2.6,
+        0.24,
+        5.5
+      ],
+      "size": [
+        0.2,
+        0.48,
+        8.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Mid_Deck",
+      "type": "box",
+      "material": "marble",
+      "position": [
+        0.0,
+        -0.45,
+        -2.0
+      ],
+      "size": [
+        12.0,
+        0.9,
+        7.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Mid_Rail_L",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        -6.22,
+        0.42,
+        -2.0
+      ],
+      "size": [
+        0.44,
+        1.05,
+        7.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Mid_Rail_R",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        6.22,
+        0.42,
+        -2.0
+      ],
+      "size": [
+        0.44,
+        1.05,
+        7.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Wood_Divider_L",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        -3.1,
+        0.42,
+        -0.4
+      ],
+      "size": [
+        2.4,
+        0.84,
+        0.58
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Wood_Divider_R",
+      "type": "box",
+      "material": "wood",
+      "position": [
+        3.1,
+        0.42,
+        -0.4
+      ],
+      "size": [
+        2.4,
+        0.84,
+        0.58
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Bonus_Glass_L",
+      "type": "box",
+      "material": "glass",
+      "position": [
+        -4.1,
+        2.05,
+        -5.2
+      ],
+      "size": [
+        2.6,
+        0.22,
+        2.6
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_Bonus_Glass_R",
+      "type": "box",
+      "material": "glass",
+      "position": [
+        4.1,
+        2.05,
+        -5.2
+      ],
+      "size": [
+        2.6,
+        0.22,
+        2.6
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_End_Deck",
+      "type": "box",
+      "material": "marble",
+      "position": [
+        0.0,
+        -0.45,
+        -16.0
+      ],
+      "size": [
+        10.4,
+        0.9,
+        7.0
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_End_Rail_L",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        -5.42,
+        0.42,
+        -16.0
+      ],
+      "size": [
+        0.44,
+        1.05,
+        7.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_End_Rail_R",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        5.42,
+        0.42,
+        -16.0
+      ],
+      "size": [
+        0.44,
+        1.05,
+        7.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "L2_End_Rail_Front",
+      "type": "box",
+      "material": "metal",
+      "position": [
+        0.0,
+        0.42,
+        -19.72
+      ],
+      "size": [
+        11.28,
+        1.05,
+        0.44
+      ],
+      "quaternion": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "pendulums": [
+    {
+      "name": "Pendulum_Hammer_1",
+      "pivot": [
+        0.0,
+        4.6,
+        7.2
+      ],
+      "armLength": 3.95,
+      "headSize": [
+        1.75,
+        0.9,
+        0.9
+      ],
+      "amplitudeRad": 0.5934,
+      "speed": 1.9,
+      "phase": 0.0
+    },
+    {
+      "name": "Pendulum_Hammer_2",
+      "pivot": [
+        0.0,
+        4.6,
+        3.6
+      ],
+      "armLength": 3.95,
+      "headSize": [
+        1.75,
+        0.9,
+        0.9
+      ],
+      "amplitudeRad": 0.5934,
+      "speed": 2.1,
+      "phase": 3.142
+    },
+    {
+      "name": "Pendulum_Hammer_3",
+      "pivot": [
+        0.0,
+        4.6,
+        -14.3
+      ],
+      "armLength": 3.95,
+      "headSize": [
+        1.85,
+        0.92,
+        0.95
+      ],
+      "amplitudeRad": 0.6632,
+      "speed": 2.3,
+      "phase": 1.2
+    }
+  ],
+  "seesawBridges": [
+    {
+      "name": "Swinging_Bridge_1",
+      "pivot": [
+        0.0,
+        -0.18,
+        -9.0
+      ],
+      "size": [
+        4.6,
+        0.36,
+        6.8
+      ],
+      "maxTiltRad": 0.2793
+    }
+  ],
+  "magPads": [
+    {
+      "name": "MagPad_Boost_Mid",
+      "kind": "boost",
+      "position": [
+        0.0,
+        0.15,
+        -2.2
+      ],
+      "radius": 1.08,
+      "impulse": [
+        0.0,
+        1.5,
+        -14.0
+      ]
+    },
+    {
+      "name": "MagPad_Jump_L",
+      "kind": "jump",
+      "position": [
+        -4.1,
+        0.15,
+        -3.3
+      ],
+      "radius": 0.95,
+      "impulse": [
+        0.4,
+        11.2,
+        -3.8
+      ]
+    },
+    {
+      "name": "MagPad_Jump_R",
+      "kind": "jump",
+      "position": [
+        4.1,
+        0.15,
+        -3.3
+      ],
+      "radius": 0.95,
+      "impulse": [
+        -0.4,
+        11.2,
+        -3.8
+      ]
+    }
+  ]
+}
