@@ -26,6 +26,126 @@ const LEVEL_CONFIGS = {
   },
 };
 
+const BALL_SPECS = {
+  steel: {
+    id: "steel",
+    label: "فولاذ ثقيل",
+    glb: "assets/ball_steel.glb",
+    mass: 8.0,
+    restitution: 0.2,
+    gripBonus: 1.0,
+    accelForce: 84.0,
+    maxSpeed: 14.2,
+    linearDampingAdd: -0.025,
+    jumpVel: 8.8,
+    sparkColor: "#ffd066",
+  },
+  rubber: {
+    id: "rubber",
+    label: "مطاط رياضي",
+    glb: "assets/ball_rubber.glb",
+    mass: 2.5,
+    restitution: 0.78,
+    gripBonus: 1.8,
+    accelForce: 54.0,
+    maxSpeed: 14.6,
+    linearDampingAdd: 0.02,
+    jumpVel: 10.2,
+    sparkColor: "#ffaa5c",
+  },
+  glass: {
+    id: "glass",
+    label: "زجاج بلوري",
+    glb: "assets/ball_glass.glb",
+    mass: 4.0,
+    restitution: 0.36,
+    gripBonus: 0.85,
+    accelForce: 62.0,
+    maxSpeed: 18.6,
+    linearDampingAdd: -0.035,
+    jumpVel: 9.4,
+    sparkColor: "#70ecff",
+  },
+};
+
+const FLOOR_SPECS = {
+  ice: {
+    id: "ice",
+    label: "جليد مصقول",
+    friction: 0.015,
+    restitution: 0.14,
+    linearDamping: 0.03,
+    angularDamping: 0.04,
+    accelMult: 0.62,
+    speedBonus: 2.2,
+    repeat: 1.25,
+    envMapIntensity: 1.05,
+    normalScale: 0.85,
+    roughness: 0.82,
+    metalness: 0.12,
+    tint: "#e6f7ff",
+    trailColor: "#9ee8ff",
+    texPrefix: "assets/textures/ice",
+  },
+  marble: {
+    id: "marble",
+    label: "رخام فاخر",
+    friction: 0.25,
+    restitution: 0.22,
+    linearDamping: 0.14,
+    angularDamping: 0.2,
+    accelMult: 1.0,
+    speedBonus: 0.0,
+    repeat: 1.25,
+    envMapIntensity: 0.45,
+    normalScale: 0.8,
+    roughness: 1.0,
+    metalness: 0.08,
+    tint: "#ffffff",
+    trailColor: "#ffe09a",
+    texPrefix: "assets/textures/marble",
+  },
+  wood: {
+    id: "wood",
+    label: "خشب محفور",
+    friction: 0.65,
+    restitution: 0.16,
+    linearDamping: 0.22,
+    angularDamping: 0.3,
+    accelMult: 1.15,
+    speedBonus: -0.4,
+    repeat: 1.35,
+    envMapIntensity: 0.48,
+    normalScale: 1.55,
+    roughness: 1.0,
+    metalness: 0.0,
+    tint: "#ffffff",
+    trailColor: "#c89b6e",
+    texPrefix: "assets/textures/wood",
+  },
+  turf: {
+    id: "turf",
+    label: "مطاط / رمل خشن",
+    friction: 0.98,
+    restitution: 0.1,
+    linearDamping: 0.45,
+    angularDamping: 0.48,
+    accelMult: 0.78,
+    speedBonus: -1.8,
+    repeat: 1.85,
+    envMapIntensity: 0.22,
+    normalScale: 1.85,
+    roughness: 1.0,
+    metalness: 0.0,
+    tint: "#f2ecd8",
+    trailColor: "#bfa97c",
+    texPrefix: "assets/textures/turf",
+  },
+};
+
+const STORAGE_BALL_KEY = "aura_orb_ball_v1";
+const STORAGE_FLOOR_KEY = "aura_orb_floor_v1";
+
 // DOM references
 const canvas = document.getElementById("game-canvas");
 const gemsText = document.getElementById("gems-text");
@@ -36,10 +156,14 @@ const btnHudLevel = document.getElementById("btn-hud-level");
 const toastEl = document.getElementById("toast");
 
 const startOverlay = document.getElementById("start-overlay");
+const settingsOverlay = document.getElementById("settings-overlay");
 const endOverlay = document.getElementById("end-overlay");
 const loadTrack = document.getElementById("load-track");
 const loadFill = document.getElementById("load-fill");
 const btnPlay = document.getElementById("btn-play");
+const btnSettings = document.getElementById("btn-settings");
+const btnCloseSettings = document.getElementById("btn-close-settings");
+const btnApplySettings = document.getElementById("btn-apply-settings");
 const btnPrimaryEnd = document.getElementById("btn-primary-end");
 const btnSecondaryEnd = document.getElementById("btn-secondary-end");
 const btnRestart = document.getElementById("btn-restart");
@@ -48,6 +172,13 @@ const iconSoundOn = document.getElementById("icon-sound-on");
 const iconSoundOff = document.getElementById("icon-sound-off");
 const lvlBtn1 = document.getElementById("select-lvl-1");
 const lvlBtn2 = document.getElementById("select-lvl-2");
+const ballButtons = Array.from(document.querySelectorAll("[data-ball]"));
+const floorButtons = Array.from(document.querySelectorAll("[data-floor]"));
+
+const specMass = document.getElementById("spec-mass");
+const specFriction = document.getElementById("spec-friction");
+const specRestitution = document.getElementById("spec-restitution");
+const specDamping = document.getElementById("spec-damping");
 
 const endKicker = document.getElementById("end-kicker");
 const endTitle = document.getElementById("end-title");
@@ -205,8 +336,19 @@ const dynamicFxGroup = new THREE.Group();
 scene.add(dynamicFxGroup);
 
 const gltfLoader = new GLTFLoader();
-let cachedSphereScene = null;
-const cachedLevels = {}; // id -> { data, scene }
+const textureLoader = new THREE.TextureLoader();
+const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const cachedBalls = {}; // ballId -> THREE.Group
+const cachedFloorMats = {}; // floorId -> THREE.MeshStandardMaterial
+const cachedLevels = {}; // id -> { data, scene, floorMeshes }
+
+const savedBall = localStorage.getItem(STORAGE_BALL_KEY);
+const savedFloor = localStorage.getItem(STORAGE_FLOOR_KEY);
+let currentBallType = BALL_SPECS[savedBall] ? savedBall : "steel";
+let currentFloorType = FLOOR_SPECS[savedFloor] ? savedFloor : "marble";
+let settingsOpen = false;
+let contactMaterials = {}; // floor | wood | glass | metal | hammer -> CANNON.ContactMaterial
+let slideSpawnAccum = 0;
 
 let currentLevelId = 1;
 let totalCampaignScore = 0;
@@ -258,11 +400,12 @@ function addShake(amount) {
 }
 
 // ---------------------------------------------------------------------------
-// Particle Effects (Golden Impact Sparks + Gem Shards + Mag Pad Plumes)
+// Particle Effects (Golden/Crystal Sparks + Gem Shards + Slide Trails + Waves)
 // ---------------------------------------------------------------------------
 const shardGeo = new THREE.OctahedronGeometry(0.11, 0);
 const sparkGeo = new THREE.BoxGeometry(0.032, 0.032, 0.24);
 const ringWaveGeo = new THREE.TorusGeometry(0.85, 0.045, 10, 32);
+const slideDustGeo = new THREE.SphereGeometry(0.09, 6, 6);
 
 function spawnBurst(pos, colorHex = "#4cc4ff", count = 16) {
   for (let i = 0; i < count; i++) {
@@ -286,11 +429,11 @@ function spawnBurst(pos, colorHex = "#4cc4ff", count = 16) {
   }
 }
 
-function spawnGoldenSparks(pos, normalVec, intensity = 1.0) {
+function spawnGoldenSparks(pos, normalVec, intensity = 1.0, primaryColor = "#ffd066") {
   const count = Math.min(22, Math.max(6, Math.round(intensity * 10)));
   for (let i = 0; i < count; i++) {
     const mat = new THREE.MeshBasicMaterial({
-      color: Math.random() > 0.3 ? "#ffd066" : "#fff2c2",
+      color: Math.random() > 0.32 ? primaryColor : "#fff6dc",
       transparent: true,
       opacity: 1,
     });
@@ -315,6 +458,37 @@ function spawnGoldenSparks(pos, normalVec, intensity = 1.0) {
       age: 0,
     });
   }
+}
+
+function spawnSlideTrail(pos, velVec, colorHex, isFrost = false) {
+  if (particles.length > 160) return;
+  const mat = new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: isFrost ? 0.62 : 0.44,
+    depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(slideDustGeo, mat);
+  mesh.position.set(
+    pos.x + (Math.random() - 0.5) * 0.28,
+    pos.y - playerRadius + 0.08,
+    pos.z + (Math.random() - 0.5) * 0.28
+  );
+  const sc = isFrost ? 0.75 + Math.random() * 0.8 : 0.55 + Math.random() * 0.65;
+  mesh.scale.setScalar(sc);
+  dynamicFxGroup.add(mesh);
+  particles.push({
+    kind: "dust",
+    mesh,
+    vel: new THREE.Vector3(
+      -velVec.x * 0.14 + (Math.random() - 0.5) * 1.2,
+      isFrost ? 0.9 + Math.random() * 1.1 : 0.5 + Math.random() * 0.9,
+      -velVec.z * 0.14 + (Math.random() - 0.5) * 1.2
+    ),
+    life: isFrost ? 0.42 + Math.random() * 0.26 : 0.34 + Math.random() * 0.22,
+    age: 0,
+    startOpacity: mat.opacity,
+  });
 }
 
 function spawnPadWave(pos, colorHex) {
@@ -357,13 +531,18 @@ function clearCurrentLevel() {
   goalRing = null;
 }
 
-// Enhance GLB materials for mobile 60fps & luxury reflections
+// Enhance GLB materials for mobile 60fps & luxury reflections; collect swappable floor decks
 function prepareArenaMaterials(root) {
+  const floorMeshes = [];
   root.traverse((obj) => {
     if (!obj.isMesh) return;
     const matName = obj.material?.name || "";
     const isGlass = matName.includes("Glass") || obj.name.includes("Glass");
     const isLED = matName.includes("Glow") || matName.includes("Mag") || obj.name.includes("LED") || obj.name.includes("Ring") || obj.name.includes("Core");
+
+    if (matName.includes("Marble") && (obj.name.includes("Floor") || obj.name.includes("Deck"))) {
+      floorMeshes.push(obj);
+    }
 
     if (isGlass) {
       obj.material = new THREE.MeshPhysicalMaterial({
@@ -403,6 +582,7 @@ function prepareArenaMaterials(root) {
       }
     }
   });
+  return floorMeshes;
 }
 
 function createGems() {
@@ -475,6 +655,51 @@ function createGoalPortal() {
 // ---------------------------------------------------------------------------
 // Advanced cannon-es Physics (Per-surface friction/restitution + Kinetic Obstacles)
 // ---------------------------------------------------------------------------
+function updatePhysicsSpecReadout() {
+  const bSpec = BALL_SPECS[currentBallType];
+  const fSpec = FLOOR_SPECS[currentFloorType];
+  const effFriction = Math.min(1.8, fSpec.friction * bSpec.gripBonus);
+  const effRest = Math.max(fSpec.restitution, bSpec.restitution);
+  const effDamp = Math.max(0.015, Math.min(0.65, fSpec.linearDamping + bSpec.linearDampingAdd));
+
+  if (specMass) specMass.textContent = `${bSpec.mass.toFixed(1)} kg`;
+  if (specFriction) specFriction.textContent = effFriction.toFixed(3);
+  if (specRestitution) specRestitution.textContent = effRest.toFixed(2);
+  if (specDamping) specDamping.textContent = effDamp.toFixed(2);
+}
+
+function syncSelectorButtons() {
+  ballButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.ball === currentBallType));
+  floorButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.floor === currentFloorType));
+  updatePhysicsSpecReadout();
+}
+
+function applyPhysicsProfile() {
+  const bSpec = BALL_SPECS[currentBallType];
+  const fSpec = FLOOR_SPECS[currentFloorType];
+  updatePhysicsSpecReadout();
+  if (!playerBody || !contactMaterials.floor) return;
+
+  playerBody.mass = bSpec.mass;
+  playerBody.updateMassProperties();
+  playerBody.linearDamping = Math.max(0.015, Math.min(0.65, fSpec.linearDamping + bSpec.linearDampingAdd));
+  playerBody.angularDamping = Math.max(0.02, Math.min(0.65, fSpec.angularDamping));
+
+  // Main playable floor uses selected floor friction + ball grip multiplier
+  contactMaterials.floor.friction = Math.min(1.8, fSpec.friction * bSpec.gripBonus);
+  contactMaterials.floor.restitution = Math.max(fSpec.restitution, bSpec.restitution);
+
+  // Side ramps, glass bridges, chrome rails & hammers also respect ball bounce & grip
+  contactMaterials.wood.friction = Math.min(1.8, 0.72 * bSpec.gripBonus);
+  contactMaterials.wood.restitution = Math.max(0.16, bSpec.restitution * 0.85);
+  contactMaterials.glass.friction = Math.min(0.45, 0.08 * bSpec.gripBonus);
+  contactMaterials.glass.restitution = Math.max(0.32, bSpec.restitution);
+  contactMaterials.metal.friction = Math.min(0.8, 0.22 * bSpec.gripBonus);
+  contactMaterials.metal.restitution = Math.max(0.55, bSpec.restitution + 0.14);
+  contactMaterials.hammer.friction = 0.18;
+  contactMaterials.hammer.restitution = Math.max(0.75, bSpec.restitution + 0.12);
+}
+
 function initPhysicsForLevel(arenaRoot) {
   physicsWorld = new CANNON.World({
     gravity: new CANNON.Vec3(0, -19.8, 0),
@@ -484,22 +709,26 @@ function initPhysicsForLevel(arenaRoot) {
 
   const matBall = new CANNON.Material("player");
   const mats = {
-    marble: new CANNON.Material("marble"), // smooth low-friction luxury glide
-    wood: new CANNON.Material("wood"),     // high traction grip on ramps/bridges
-    glass: new CANNON.Material("glass"),   // ultra-slick drift surface
-    metal: new CANNON.Material("metal"),   // crisp elastic rebound
-    hammer: new CANNON.Material("hammer"), // lively knockback
+    marble: new CANNON.Material("floor"),  // primary swappable arena floor
+    wood: new CANNON.Material("wood"),     // ramps & dividers
+    glass: new CANNON.Material("glass"),   // glass baffles & bridge
+    metal: new CANNON.Material("metal"),   // chrome perimeter rails
+    hammer: new CANNON.Material("hammer"), // pendulum hammers
   };
 
-  physicsWorld.addContactMaterial(new CANNON.ContactMaterial(matBall, mats.marble, { friction: 0.15, restitution: 0.22 }));
-  physicsWorld.addContactMaterial(new CANNON.ContactMaterial(matBall, mats.wood,   { friction: 0.88, restitution: 0.16 }));
-  physicsWorld.addContactMaterial(new CANNON.ContactMaterial(matBall, mats.glass,  { friction: 0.08, restitution: 0.36 }));
-  physicsWorld.addContactMaterial(new CANNON.ContactMaterial(matBall, mats.metal,  { friction: 0.20, restitution: 0.72 }));
-  physicsWorld.addContactMaterial(new CANNON.ContactMaterial(matBall, mats.hammer, { friction: 0.18, restitution: 0.85 }));
+  contactMaterials = {
+    floor: new CANNON.ContactMaterial(matBall, mats.marble, { friction: 0.25, restitution: 0.22 }),
+    wood: new CANNON.ContactMaterial(matBall, mats.wood, { friction: 0.72, restitution: 0.16 }),
+    glass: new CANNON.ContactMaterial(matBall, mats.glass, { friction: 0.08, restitution: 0.36 }),
+    metal: new CANNON.ContactMaterial(matBall, mats.metal, { friction: 0.22, restitution: 0.68 }),
+    hammer: new CANNON.ContactMaterial(matBall, mats.hammer, { friction: 0.18, restitution: 0.85 }),
+  };
+  Object.values(contactMaterials).forEach((cm) => physicsWorld.addContactMaterial(cm));
 
   playerRadius = levelData.playerRadius || 0.5;
+  const bSpec = BALL_SPECS[currentBallType];
   playerBody = new CANNON.Body({
-    mass: 1.4,
+    mass: bSpec.mass,
     shape: new CANNON.Sphere(playerRadius),
     material: matBall,
     position: new CANNON.Vec3(...levelData.spawn),
@@ -507,6 +736,7 @@ function initPhysicsForLevel(arenaRoot) {
     angularDamping: 0.20,
   });
   physicsWorld.addBody(playerBody);
+  applyPhysicsProfile();
 
   // Static arena colliders
   levelData.colliders.forEach((col) => {
@@ -537,7 +767,7 @@ function initPhysicsForLevel(arenaRoot) {
     pendulums.push({ ...p, meshNode, headBody });
   });
 
-  // Level 2 Dynamic Weight-Reactive Seesaw Bridges (HingeConstraint!)
+  // Level 2 Dynamic Weight-Reactive Seesaw Bridges (HingeConstraint — heavier steel tilts it harder!)
   seesaws = [];
   (levelData.seesawBridges || []).forEach((sb) => {
     const meshNode = arenaRoot.getObjectByName(sb.name) || null;
@@ -548,7 +778,7 @@ function initPhysicsForLevel(arenaRoot) {
     physicsWorld.addBody(anchor);
 
     const bridgeBody = new CANNON.Body({
-      mass: 22.0,
+      mass: 20.0,
       material: mats.wood,
       shape: new CANNON.Box(new CANNON.Vec3(sb.size[0] / 2, sb.size[1] / 2, sb.size[2] / 2)),
       position: new CANNON.Vec3(...sb.pivot),
@@ -588,14 +818,17 @@ function initPhysicsForLevel(arenaRoot) {
     magPads.push({ ...mp, ring, light, cooldownUntil: 0, color });
   });
 
-  // Collision event: sound + golden sparks + camera shake + hammer knockback!
+  // Collision event: ball-modulated sound + crystal/gold sparks + camera shake + hammer knockback!
   playerBody.addEventListener("collide", (e) => {
     const impactVel = Math.abs(e.contact.getImpactVelocityAlongNormal());
-    const matType = e.body.userData?.materialType || "metal";
+    const rawMat = e.body.userData?.materialType || "metal";
+    const matType = rawMat === "marble" ? currentFloorType : rawMat;
+    const sparkColor = BALL_SPECS[currentBallType].sparkColor;
 
-    if (impactVel > 1.25) {
-      audio.playImpact(matType, impactVel);
-      if (impactVel > 2.8) {
+    if (impactVel > 1.2) {
+      audio.playImpact(matType, impactVel, currentBallType);
+      const sparkThresh = currentBallType === "glass" ? 1.85 : 2.75;
+      if (impactVel > sparkThresh) {
         const cp = new THREE.Vector3(
           playerBody.position.x + e.contact.ri.x,
           playerBody.position.y + e.contact.ri.y,
@@ -607,8 +840,8 @@ function initPhysicsForLevel(arenaRoot) {
           e.contact.bi === playerBody ? -ni.y : ni.y,
           e.contact.bi === playerBody ? -ni.z : ni.z
         );
-        spawnGoldenSparks(cp, nVec, impactVel / 5.5);
-        addShake(Math.min(0.45, (impactVel - 2.0) * 0.045));
+        spawnGoldenSparks(cp, nVec, impactVel / 5.2, sparkColor);
+        addShake(Math.min(0.45, (impactVel - 1.9) * (currentBallType === "steel" ? 0.055 : 0.042)));
       }
       if (impactVel > 4.0 && navigator.vibrate) {
         navigator.vibrate(Math.min(30, Math.round(impactVel * 3.2)));
@@ -617,7 +850,7 @@ function initPhysicsForLevel(arenaRoot) {
 
     // Extra physical knockback impulse on pendulum hammer contact
     if (matType === "hammer") {
-      const pushX = e.body.velocity.x * 1.15;
+      const pushX = e.body.velocity.x * (1.28 - Math.min(0.45, playerBody.mass * 0.04));
       if (Math.abs(pushX) > 0.5) {
         playerBody.velocity.x += pushX * 0.75;
         playerBody.velocity.y = Math.max(playerBody.velocity.y, 2.2);
@@ -707,21 +940,164 @@ function updateDynamicObstacles(dt) {
 }
 
 // ---------------------------------------------------------------------------
-// Load & Switch Levels Cleanly
+// Load & Switch Balls, Floors & Levels Cleanly
 // ---------------------------------------------------------------------------
-async function ensureAssetsLoaded(levelId) {
-  if (!cachedSphereScene) {
-    const sphereGltf = await gltfLoader.loadAsync("assets/player_sphere.glb");
-    cachedSphereScene = sphereGltf.scene;
-    cachedSphereScene.traverse((o) => {
-      if (!o.isMesh) return;
+function configureBallScene(ballId, root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const matName = o.material?.name || "";
+    const objName = o.name || "";
+
+    if (ballId === "glass") {
+      if (objName.includes("Crystal_Shell") || matName.includes("Orb_Glass")) {
+        // Mobile-fast crisp clearcoat glass (avoids heavy multi-pass transmission stalls!)
+        o.material = new THREE.MeshPhysicalMaterial({
+          color: "#c8f2ff",
+          metalness: 0.05,
+          roughness: 0.03,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.02,
+          reflectivity: 1.0,
+          ior: 1.52,
+          envMapIntensity: 1.9,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false,
+        });
+        o.castShadow = true;
+        o.receiveShadow = false;
+      } else if (objName.includes("Core") || matName.includes("Core_Glow")) {
+        if (o.material && "emissiveIntensity" in o.material) {
+          o.material.emissiveIntensity = 2.4;
+        }
+        o.castShadow = false;
+        o.receiveShadow = false;
+      } else {
+        o.castShadow = false;
+        o.receiveShadow = true;
+        if (o.material && "envMapIntensity" in o.material) {
+          o.material.envMapIntensity = 1.35;
+        }
+      }
+    } else if (ballId === "steel") {
       o.castShadow = true;
       o.receiveShadow = true;
       if (o.material && "envMapIntensity" in o.material) {
-        o.material.envMapIntensity = 1.05;
+        o.material.envMapIntensity = 1.25;
       }
-    });
+    } else {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.material && "envMapIntensity" in o.material) {
+        o.material.envMapIntensity = matName.includes("Seam") ? 0.95 : 0.65;
+      }
+      if (matName.includes("Seam") && o.material && "emissiveIntensity" in o.material) {
+        o.material.emissiveIntensity = Math.min(o.material.emissiveIntensity || 0.4, 1.35);
+      }
+    }
+  });
+}
+
+async function ensureBallLoaded(ballId) {
+  if (cachedBalls[ballId]) return cachedBalls[ballId];
+  const spec = BALL_SPECS[ballId];
+  const gltf = await gltfLoader.loadAsync(spec.glb);
+  configureBallScene(ballId, gltf.scene);
+  cachedBalls[ballId] = gltf.scene;
+  return gltf.scene;
+}
+
+function loadSeamlessTex(url, isColor, repeatVal) {
+  return new Promise((resolve, reject) => {
+    textureLoader.load(
+      url,
+      (tex) => {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatVal, repeatVal);
+        tex.anisotropy = maxAniso;
+        tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        tex.needsUpdate = true;
+        resolve(tex);
+      },
+      undefined,
+      reject
+    );
+  });
+}
+
+async function ensureFloorMaterial(floorId) {
+  if (cachedFloorMats[floorId]) return cachedFloorMats[floorId];
+  const fSpec = FLOOR_SPECS[floorId];
+  const [map, normalMap, roughnessMap] = await Promise.all([
+    loadSeamlessTex(`${fSpec.texPrefix}_albedo.webp`, true, fSpec.repeat),
+    loadSeamlessTex(`${fSpec.texPrefix}_normal.webp`, false, fSpec.repeat),
+    loadSeamlessTex(`${fSpec.texPrefix}_rough.webp`, false, fSpec.repeat),
+  ]);
+  const mat = new THREE.MeshStandardMaterial({
+    name: `Floor_${floorId}`,
+    color: new THREE.Color(fSpec.tint),
+    map,
+    normalMap,
+    normalScale: new THREE.Vector2(fSpec.normalScale, fSpec.normalScale),
+    roughnessMap,
+    roughness: fSpec.roughness,
+    metalness: fSpec.metalness,
+    envMapIntensity: fSpec.envMapIntensity,
+  });
+  cachedFloorMats[floorId] = mat;
+  return mat;
+}
+
+function applyFloorVisual(floorId) {
+  const mat = cachedFloorMats[floorId];
+  const entry = cachedLevels[currentLevelId];
+  if (!mat || !entry) return;
+  for (const m of entry.floorMeshes) {
+    m.material = mat;
+    m.material.needsUpdate = true;
   }
+}
+
+function applyBallVisual(ballId) {
+  const template = cachedBalls[ballId];
+  if (!template) return;
+  const prevPos = playerMesh ? playerMesh.position.clone() : new THREE.Vector3(...(levelData?.spawn || [0, 1, 0]));
+  const prevQuat = playerMesh ? playerMesh.quaternion.clone() : new THREE.Quaternion();
+  if (playerMesh) scene.remove(playerMesh);
+  playerMesh = template.clone(true);
+  playerMesh.position.copy(prevPos);
+  playerMesh.quaternion.copy(prevQuat);
+  scene.add(playerMesh);
+}
+
+async function selectBall(ballId, announce = true) {
+  if (!BALL_SPECS[ballId]) return;
+  currentBallType = ballId;
+  localStorage.setItem(STORAGE_BALL_KEY, ballId);
+  syncSelectorButtons();
+  await ensureBallLoaded(ballId);
+  applyBallVisual(ballId);
+  applyPhysicsProfile();
+  if (announce) showToast(`الكرة: ${BALL_SPECS[ballId].label}`, 1600);
+}
+
+async function selectFloor(floorId, announce = true) {
+  if (!FLOOR_SPECS[floorId]) return;
+  currentFloorType = floorId;
+  localStorage.setItem(STORAGE_FLOOR_KEY, floorId);
+  syncSelectorButtons();
+  await ensureFloorMaterial(floorId);
+  applyFloorVisual(floorId);
+  applyPhysicsProfile();
+  if (announce) showToast(`الأرضية: ${FLOOR_SPECS[floorId].label}`, 1600);
+}
+
+async function ensureAssetsLoaded(levelId) {
+  await Promise.all([
+    ensureBallLoaded(currentBallType),
+    ensureFloorMaterial(currentFloorType),
+  ]);
 
   if (!cachedLevels[levelId]) {
     const cfg = LEVEL_CONFIGS[levelId];
@@ -729,8 +1105,8 @@ async function ensureAssetsLoaded(levelId) {
     if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${cfg.data}`);
     const data = await resp.json();
     const gltf = await gltfLoader.loadAsync(cfg.glb);
-    prepareArenaMaterials(gltf.scene);
-    cachedLevels[levelId] = { data, scene: gltf.scene };
+    const floorMeshes = prepareArenaMaterials(gltf.scene);
+    cachedLevels[levelId] = { data, scene: gltf.scene, floorMeshes };
   }
 }
 
@@ -746,10 +1122,8 @@ function mountLevel(levelId, keepCampaignScore = false) {
   levelData = entry.data;
   arenaContainer.add(entry.scene);
 
-  if (playerMesh) scene.remove(playerMesh);
-  playerMesh = cachedSphereScene.clone(true);
-  playerMesh.position.set(...levelData.spawn);
-  scene.add(playerMesh);
+  applyFloorVisual(currentFloorType);
+  applyBallVisual(currentBallType);
 
   initPhysicsForLevel(entry.scene);
   createGems();
@@ -758,6 +1132,7 @@ function mountLevel(levelId, keepCampaignScore = false) {
   resetPlayer(false);
   camInitialized = false;
   simTime = 0;
+  syncSelectorButtons();
 }
 
 function resetPlayer(keepTimer = false) {
@@ -952,7 +1327,11 @@ window.addEventListener("keydown", (e) => {
     else if (gameState === "stage_clear") startLevel(2, true);
     else tryJump();
   }
-  if (k === "r" && gameState === "playing") {
+  if (k === "escape" && settingsOpen) {
+    setSettingsOpen(false);
+    return;
+  }
+  if (k === "r" && gameState === "playing" && !settingsOpen) {
     resetPlayer(false);
     showToast("تمت إعادة المحاولة");
   }
@@ -963,6 +1342,39 @@ window.addEventListener("keyup", (e) => {
   if (k === "s" || k === "arrowdown") keys.down = false;
   if (k === "a" || k === "arrowleft") keys.left = false;
   if (k === "d" || k === "arrowright") keys.right = false;
+});
+
+function setSettingsOpen(open) {
+  settingsOpen = Boolean(open);
+  settingsOverlay?.classList.toggle("hidden", !settingsOpen);
+  if (settingsOpen) {
+    audio.updateRoll(0, false, currentBallType, currentFloorType);
+    syncSelectorButtons();
+  }
+}
+
+btnSettings?.addEventListener("click", () => {
+  audio.unlock();
+  setSettingsOpen(!settingsOpen);
+});
+btnCloseSettings?.addEventListener("click", () => setSettingsOpen(false));
+btnApplySettings?.addEventListener("click", () => setSettingsOpen(false));
+settingsOverlay?.addEventListener("click", (e) => {
+  if (e.target === settingsOverlay) setSettingsOpen(false);
+});
+
+ballButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    audio.unlock();
+    selectBall(btn.dataset.ball, gameState === "playing" || settingsOpen);
+  });
+});
+
+floorButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    audio.unlock();
+    selectFloor(btn.dataset.floor, gameState === "playing" || settingsOpen);
+  });
 });
 
 // UI Buttons & Level Selection
@@ -986,6 +1398,7 @@ lvlBtn2.addEventListener("click", async () => {
 });
 
 btnHudLevel.addEventListener("click", () => {
+  setSettingsOpen(false);
   const next = currentLevelId === 1 ? 2 : 1;
   startLevel(next, false);
 });
@@ -1006,6 +1419,7 @@ btnSecondaryEnd.addEventListener("click", () => {
 
 btnRestart.addEventListener("click", () => {
   audio.unlock();
+  setSettingsOpen(false);
   startLevel(currentLevelId, false);
 });
 
@@ -1028,15 +1442,18 @@ window.addEventListener("resize", () => {
   if (bloomPass) bloomPass.resolution.set(w, h);
 });
 
-// Initial Boot: preload both Level 1 & Level 2 assets for instant zero-lag transitions!
+// Initial Boot: preload active ball/floor + Level 1, then silently warm up remaining packs!
 async function boot() {
   try {
+    syncSelectorButtons();
     loadFill.style.width = "25%";
     await ensureAssetsLoaded(1);
     loadFill.style.width = "70%";
     mountLevel(1, false);
-    // Warm up Level 2 silently in the background
+    // Warm up Level 2 + remaining balls & floors silently in the background
     ensureAssetsLoaded(2).catch(() => {});
+    Object.keys(BALL_SPECS).forEach((b) => ensureBallLoaded(b).catch(() => {}));
+    Object.keys(FLOOR_SPECS).forEach((f) => ensureFloorMaterial(f).catch(() => {}));
     loadFill.style.width = "100%";
     loadTrack.style.display = "none";
     btnPlay.disabled = false;
@@ -1046,7 +1463,14 @@ async function boot() {
     window.__AURA_ORB__ = {
       getState: () => ({
         gameState,
+        settingsOpen,
         level: currentLevelId,
+        ballType: currentBallType,
+        floorType: currentFloorType,
+        mass: playerBody ? playerBody.mass : null,
+        friction: contactMaterials.floor ? contactMaterials.floor.friction : null,
+        restitution: contactMaterials.floor ? contactMaterials.floor.restitution : null,
+        linearDamping: playerBody ? playerBody.linearDamping : null,
         collectedCount,
         totalGems: levelData ? levelData.gems.length : 0,
         timeLeft,
@@ -1054,6 +1478,9 @@ async function boot() {
         pos: playerBody ? [playerBody.position.x, playerBody.position.y, playerBody.position.z] : null,
       }),
       switchLevel: (id) => startLevel(id, false),
+      switchBall: (id) => selectBall(id, false),
+      switchFloor: (id) => selectFloor(id, false),
+      setSettingsOpen,
     };
   } catch (err) {
     console.error("Boot failed:", err);
@@ -1078,6 +1505,8 @@ let accumulator = 0;
 const FIXED_DT = 1 / 60;
 const tmpForward = new THREE.Vector3();
 const tmpRight = new THREE.Vector3();
+const tmpMoveDir = new THREE.Vector3();
+const tmpVelDir = new THREE.Vector3();
 const camTarget = new THREE.Vector3();
 const camDesired = new THREE.Vector3();
 const camLookDesired = new THREE.Vector3();
@@ -1100,7 +1529,10 @@ function animate() {
     updateDynamicObstacles(dt);
   }
 
-  if (gameState === "playing" && physicsWorld && playerBody) {
+  if (gameState === "playing" && !settingsOpen && physicsWorld && playerBody) {
+    const bSpec = BALL_SPECS[currentBallType];
+    const fSpec = FLOOR_SPECS[currentFloorType];
+
     let inX = joyInput.x;
     let inY = joyInput.y;
     if (keys.left) inX -= 1;
@@ -1119,23 +1551,26 @@ function animate() {
     tmpForward.normalize();
     tmpRight.crossVectors(tmpForward, THREE.Object3D.DEFAULT_UP).normalize();
 
-    const accel = 28.0;
-    const fx = (tmpRight.x * inX + tmpForward.x * -inY) * accel;
-    const fz = (tmpRight.z * inX + tmpForward.z * -inY) * accel;
+    // Force scaled by ball inertia/mass AND floor traction (ice drifts wide, wood bites hard, turf drags!)
+    const accel = bSpec.accelForce * fSpec.accelMult;
+    tmpMoveDir.set(tmpRight.x * inX + tmpForward.x * -inY, 0, tmpRight.z * inX + tmpForward.z * -inY);
+    const fx = tmpMoveDir.x * accel;
+    const fz = tmpMoveDir.z * accel;
     playerBody.applyForce(new CANNON.Vec3(fx, 0, fz), playerBody.position);
 
     const canJump = grounded || nowSec - lastGroundedAt <= 0.16;
     const wantsJump = nowSec - jumpBufferAt <= 0.15;
     if (canJump && wantsJump) {
-      playerBody.velocity.y = Math.max(playerBody.velocity.y, 0) + 9.4;
+      playerBody.velocity.y = Math.max(playerBody.velocity.y, 0) + bSpec.jumpVel;
       grounded = false;
       lastGroundedAt = -10;
       jumpBufferAt = -10;
-      audio.playJump();
+      audio.playJump(currentBallType);
       spawnGoldenSparks(
         new THREE.Vector3(playerBody.position.x, playerBody.position.y - 0.45, playerBody.position.z),
         new THREE.Vector3(0, 1, 0),
-        0.7
+        0.7,
+        bSpec.sparkColor
       );
       if (navigator.vibrate) navigator.vibrate(14);
     }
@@ -1149,16 +1584,55 @@ function animate() {
     }
 
     const hSpeed = Math.hypot(playerBody.velocity.x, playerBody.velocity.z);
-    const maxSpeed = 15.0;
+    const maxSpeed = Math.max(9.5, bSpec.maxSpeed + fSpec.speedBonus);
     if (hSpeed > maxSpeed) {
       const s = maxSpeed / hSpeed;
       playerBody.velocity.x *= s;
       playerBody.velocity.z *= s;
     }
-    audio.updateRoll(hSpeed, nowSec - lastGroundedAt < 0.1);
+    const isGroundedNow = nowSec - lastGroundedAt < 0.11;
+    audio.updateRoll(hSpeed, isGroundedNow, currentBallType, currentFloorType);
 
     playerMesh.position.copy(playerBody.position);
     playerMesh.quaternion.copy(playerBody.quaternion);
+
+    // Slide / Drift Visual Trail Feedback (frost mist on Ice, glide sparks on Marble, sand dust on Turf!)
+    if (isGroundedNow && hSpeed > 2.2) {
+      let drifting = false;
+      if (mag > 0.15 && hSpeed > 3.5) {
+        tmpVelDir.set(playerBody.velocity.x / hSpeed, 0, playerBody.velocity.z / hSpeed);
+        const dirLen = tmpMoveDir.length();
+        if (dirLen > 0.05 && tmpVelDir.dot(tmpMoveDir.divideScalar(dirLen)) < 0.72) {
+          drifting = true;
+        }
+      }
+      let spawnRate = 0;
+      if (currentFloorType === "ice" && hSpeed > 2.8) spawnRate = drifting ? 58 : 26;
+      else if (currentFloorType === "marble" && (hSpeed > 5.0 || drifting)) spawnRate = drifting ? 38 : 14;
+      else if (currentFloorType === "turf" && hSpeed > 2.2) spawnRate = drifting ? 34 : 16;
+      else if (currentFloorType === "wood" && drifting && hSpeed > 4.2) spawnRate = 22;
+
+      if (spawnRate > 0) {
+        slideSpawnAccum += dt * spawnRate;
+        while (slideSpawnAccum >= 1) {
+          slideSpawnAccum -= 1;
+          spawnSlideTrail(
+            playerMesh.position,
+            playerBody.velocity,
+            fSpec.trailColor,
+            currentFloorType === "ice"
+          );
+          if (drifting && (currentFloorType === "ice" || currentFloorType === "marble") && Math.random() < 0.35) {
+            spawnGoldenSparks(
+              new THREE.Vector3(playerMesh.position.x, playerMesh.position.y - playerRadius + 0.06, playerMesh.position.z),
+              new THREE.Vector3(-playerBody.velocity.x * 0.1, 0.7, -playerBody.velocity.z * 0.1),
+              0.42,
+              currentFloorType === "ice" ? "#9ef0ff" : bSpec.sparkColor
+            );
+          }
+        }
+      }
+    }
 
     if (playerBody.position.y < (levelData.fallResetY ?? -6.5)) {
       resetPlayer(true);
@@ -1175,7 +1649,7 @@ function animate() {
         collectedCount++;
         audio.playGem(collectedCount - 1);
         spawnBurst(g.group.position, g.color, 20);
-        spawnGoldenSparks(g.group.position, new THREE.Vector3(0, 1, 0), 1.0);
+        spawnGoldenSparks(g.group.position, new THREE.Vector3(0, 1, 0), 1.0, bSpec.sparkColor);
         addShake(0.08);
         if (navigator.vibrate) navigator.vibrate(18);
         updatePortalVisuals();
@@ -1267,7 +1741,7 @@ function animate() {
     goalRing.rotation.z += dt * (unlocked ? 2.8 : 0.75);
   }
 
-  // Animate shards, golden sparks & pad pulse waves
+  // Animate shards, sparks, slide dust & pad pulse waves
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.age += dt;
@@ -1283,6 +1757,11 @@ function animate() {
       const sc = 1 + progress * 1.9;
       p.mesh.scale.set(sc, sc, 1);
       p.mesh.material.opacity = (1 - progress) * 0.9;
+    } else if (p.kind === "dust") {
+      p.vel.y -= 1.2 * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.scale.multiplyScalar(1 + dt * 1.8);
+      p.mesh.material.opacity = (1 - progress) * (p.startOpacity || 0.45);
     } else {
       p.vel.y -= (p.kind === "spark" ? 15.0 : 11.5) * dt;
       p.mesh.position.addScaledVector(p.vel, dt);

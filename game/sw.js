@@ -1,4 +1,4 @@
-const CACHE_NAME = "aura-orb-v4";
+const CACHE_NAME = "aura-orb-v5";
 const PRECACHE = [
   "../game.html",
   "./style.css",
@@ -7,11 +7,25 @@ const PRECACHE = [
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "../assets/player_sphere.glb",
+  "../assets/ball_steel.glb",
+  "../assets/ball_rubber.glb",
+  "../assets/ball_glass.glb",
   "../assets/arena_level.glb",
   "../assets/level_data.json",
   "../assets/level2_obstacles.glb",
-  "../assets/level2_data.json"
+  "../assets/level2_data.json",
+  "../assets/textures/ice_albedo.webp",
+  "../assets/textures/ice_normal.webp",
+  "../assets/textures/ice_rough.webp",
+  "../assets/textures/marble_albedo.webp",
+  "../assets/textures/marble_normal.webp",
+  "../assets/textures/marble_rough.webp",
+  "../assets/textures/wood_albedo.webp",
+  "../assets/textures/wood_normal.webp",
+  "../assets/textures/wood_rough.webp",
+  "../assets/textures/turf_albedo.webp",
+  "../assets/textures/turf_normal.webp",
+  "../assets/textures/turf_rough.webp"
 ];
 
 self.addEventListener("install", (event) => {

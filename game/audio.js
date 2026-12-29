@@ -63,15 +63,49 @@ export class GameAudio {
     this.rollGain = gain;
   }
 
-  updateRoll(speed, grounded) {
+  updateRoll(speed, grounded, ballType = "steel", floorType = "marble") {
     if (!this.ctx || !this.rollGain || this.muted || this.ctx.state !== "running") return;
     const t = this.ctx.currentTime;
     const intensity = grounded ? Math.min(1, Math.max(0, (speed - 0.35) / 11.0)) : 0;
-    this.rollGain.gain.setTargetAtTime(intensity * 0.052, t, 0.05);
-    this.rollFilter.frequency.setTargetAtTime(95 + intensity * 290, t, 0.05);
+
+    let ballBaseFreq = 110;
+    let ballGainMult = 1.0;
+    let ballQ = 1.6;
+    if (ballType === "steel") {
+      ballBaseFreq = 72;
+      ballGainMult = 1.32;
+      ballQ = 2.4;
+    } else if (ballType === "rubber") {
+      ballBaseFreq = 128;
+      ballGainMult = 0.78;
+      ballQ = 1.1;
+    } else if (ballType === "glass") {
+      ballBaseFreq = 265;
+      ballGainMult = 0.65;
+      ballQ = 3.2;
+    }
+
+    let floorFreqMult = 1.0;
+    let floorGainMult = 1.0;
+    if (floorType === "ice") {
+      floorFreqMult = 2.25;
+      floorGainMult = 0.72;
+    } else if (floorType === "wood") {
+      floorFreqMult = 1.25;
+      floorGainMult = 1.08;
+    } else if (floorType === "turf") {
+      floorFreqMult = 0.68;
+      floorGainMult = 1.38;
+    }
+
+    const gainTarget = intensity * 0.052 * ballGainMult * floorGainMult;
+    const freqTarget = (ballBaseFreq + intensity * 260) * floorFreqMult;
+    this.rollGain.gain.setTargetAtTime(Math.min(0.11, gainTarget), t, 0.05);
+    this.rollFilter.frequency.setTargetAtTime(Math.min(2600, freqTarget), t, 0.05);
+    this.rollFilter.Q.setTargetAtTime(ballQ, t, 0.06);
   }
 
-  playImpact(material = "metal", velocity = 3) {
+  playImpact(material = "metal", velocity = 3, ballType = "steel") {
     if (!this.ctx || this.muted || this.ctx.state !== "running") return;
     const now = this.ctx.currentTime;
     if (now - this.lastImpactTime < 0.055) return;
@@ -80,6 +114,20 @@ export class GameAudio {
     // Non-linear dynamic scaling so hard hits feel punchy & gentle taps stay subtle
     const vNorm = Math.min(1, Math.max(0.08, (velocity - 0.7) / 11.0));
     const v = Math.pow(vNorm, 1.15);
+
+    // Ball-mass acoustic multiplier
+    let pitchMult = 1.0;
+    let gainMult = 1.0;
+    if (ballType === "steel") {
+      pitchMult = 0.68;
+      gainMult = 1.22;
+    } else if (ballType === "rubber") {
+      pitchMult = 0.92;
+      gainMult = 0.92;
+    } else if (ballType === "glass") {
+      pitchMult = 1.62;
+      gainMult = 0.85;
+    }
 
     const nSrc = this.ctx.createBufferSource();
     nSrc.buffer = this.noiseBuffer;
@@ -94,21 +142,20 @@ export class GameAudio {
     if (material === "hammer") {
       // Heavy metallic pendulum gong impact
       osc.type = "sawtooth";
-      osc.frequency.setValueAtTime(220 + v * 160, now);
-      osc.frequency.exponentialRampToValueAtTime(95, now + 0.34);
-      oGain.gain.setValueAtTime(v * 0.28, now);
+      osc.frequency.setValueAtTime((220 + v * 160) * pitchMult, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, 95 * pitchMult), now + 0.34);
+      oGain.gain.setValueAtTime(v * 0.28 * gainMult, now);
       oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
       nFilter.type = "bandpass";
-      nFilter.frequency.value = 1400;
+      nFilter.frequency.value = 1400 * pitchMult;
       nFilter.Q.value = 2.6;
-      nGain.gain.setValueAtTime(v * 0.22, now);
+      nGain.gain.setValueAtTime(v * 0.22 * gainMult, now);
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      // Secondary metallic ring harmonic
       const ring = this.ctx.createOscillator();
       const rGain = this.ctx.createGain();
       ring.type = "sine";
-      ring.frequency.setValueAtTime(840 + Math.random() * 80, now);
-      ring.frequency.exponentialRampToValueAtTime(620, now + 0.38);
+      ring.frequency.setValueAtTime((840 + Math.random() * 80) * pitchMult, now);
+      ring.frequency.exponentialRampToValueAtTime(Math.max(120, 620 * pitchMult), now + 0.38);
       rGain.gain.setValueAtTime(v * 0.14, now);
       rGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
       ring.connect(rGain).connect(this.ctx.destination);
@@ -116,9 +163,9 @@ export class GameAudio {
       ring.stop(now + 0.46);
     } else if (material === "glass") {
       osc.type = "sine";
-      osc.frequency.setValueAtTime(1680 + Math.random() * 260, now);
-      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.16);
-      oGain.gain.setValueAtTime(v * 0.22, now);
+      osc.frequency.setValueAtTime((1680 + Math.random() * 260) * Math.min(1.4, pitchMult), now);
+      osc.frequency.exponentialRampToValueAtTime(1180 * Math.min(1.4, pitchMult), now + 0.16);
+      oGain.gain.setValueAtTime(v * 0.22 * gainMult, now);
       oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       nFilter.type = "highpass";
       nFilter.frequency.value = 2600;
@@ -126,37 +173,63 @@ export class GameAudio {
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
     } else if (material === "wood") {
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(195 + Math.random() * 35, now);
-      osc.frequency.exponentialRampToValueAtTime(78, now + 0.10);
-      oGain.gain.setValueAtTime(v * 0.28, now);
+      osc.frequency.setValueAtTime((195 + Math.random() * 35) * pitchMult, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(38, 78 * pitchMult), now + 0.10);
+      oGain.gain.setValueAtTime(v * 0.28 * gainMult, now);
       oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
       nFilter.type = "bandpass";
-      nFilter.frequency.value = 460;
+      nFilter.frequency.value = 460 * pitchMult;
       nFilter.Q.value = 2.0;
       nGain.gain.setValueAtTime(v * 0.16, now);
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-    } else if (material === "marble") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(140 + Math.random() * 25, now);
-      osc.frequency.exponentialRampToValueAtTime(58, now + 0.075);
-      oGain.gain.setValueAtTime(v * 0.18, now);
-      oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
-      nFilter.type = "lowpass";
-      nFilter.frequency.value = 360;
-      nGain.gain.setValueAtTime(v * 0.12, now);
+    } else if (material === "marble" || material === "ice" || material === "turf") {
+      osc.type = ballType === "rubber" ? "triangle" : "sine";
+      const base = material === "ice" ? 280 : material === "turf" ? 95 : 140;
+      osc.frequency.setValueAtTime((base + Math.random() * 25) * pitchMult, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(32, 56 * pitchMult), now + (ballType === "steel" ? 0.11 : 0.08));
+      oGain.gain.setValueAtTime(v * 0.20 * gainMult, now);
+      oGain.gain.exponentialRampToValueAtTime(0.001, now + (ballType === "steel" ? 0.13 : 0.10));
+      nFilter.type = material === "ice" ? "highpass" : "lowpass";
+      nFilter.frequency.value = material === "ice" ? 1800 : 360;
+      nGain.gain.setValueAtTime(v * 0.12 * gainMult, now);
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
     } else {
       // Chrome / brushed steel rail clink
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(640 + Math.random() * 110 + v * 120, now);
-      osc.frequency.exponentialRampToValueAtTime(340, now + 0.16);
-      oGain.gain.setValueAtTime(v * 0.24, now);
+      osc.frequency.setValueAtTime((640 + Math.random() * 110 + v * 120) * pitchMult, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(90, 340 * pitchMult), now + 0.16);
+      oGain.gain.setValueAtTime(v * 0.24 * gainMult, now);
       oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
       nFilter.type = "bandpass";
-      nFilter.frequency.value = 1850;
+      nFilter.frequency.value = 1850 * Math.min(1.5, pitchMult);
       nFilter.Q.value = 3.0;
       nGain.gain.setValueAtTime(v * 0.12, now);
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    }
+
+    // Subtle crystalline shimmer for Glass ball or rubber boing harmonic
+    if (ballType === "glass" && v > 0.16) {
+      const ch = this.ctx.createOscillator();
+      const cGain = this.ctx.createGain();
+      ch.type = "sine";
+      ch.frequency.setValueAtTime(2150 + Math.random() * 450, now);
+      ch.frequency.exponentialRampToValueAtTime(1650, now + 0.22);
+      cGain.gain.setValueAtTime(v * 0.10, now);
+      cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      ch.connect(cGain).connect(this.ctx.destination);
+      ch.start(now);
+      ch.stop(now + 0.26);
+    } else if (ballType === "rubber" && v > 0.18) {
+      const b = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      b.type = "sine";
+      b.frequency.setValueAtTime(115, now);
+      b.frequency.exponentialRampToValueAtTime(235, now + 0.08);
+      bGain.gain.setValueAtTime(v * 0.14, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      b.connect(bGain).connect(this.ctx.destination);
+      b.start(now);
+      b.stop(now + 0.13);
     }
 
     osc.start(now);
@@ -165,15 +238,17 @@ export class GameAudio {
     nSrc.stop(now + 0.16);
   }
 
-  playJump() {
+  playJump(ballType = "steel") {
     if (!this.ctx || this.muted || this.ctx.state !== "running") return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(185, now);
-    osc.frequency.exponentialRampToValueAtTime(510, now + 0.16);
-    gain.gain.setValueAtTime(0.15, now);
+    const base = ballType === "steel" ? 130 : ballType === "rubber" ? 215 : 290;
+    const peak = ballType === "steel" ? 340 : ballType === "rubber" ? 610 : 760;
+    osc.type = ballType === "rubber" ? "triangle" : "sine";
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(peak, now + 0.16);
+    gain.gain.setValueAtTime(ballType === "steel" ? 0.18 : 0.14, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
     osc.connect(gain).connect(this.ctx.destination);
     osc.start(now);
